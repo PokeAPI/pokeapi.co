@@ -110,6 +110,8 @@
   padding: 0.1rem 0.45rem !important;
   font-weight: 500 !important;
   font-size: 0.72rem !important;
+  white-space: nowrap !important;
+  word-break: normal !important;
 }
 
 .guide-page .sl-badge.default {
@@ -165,14 +167,35 @@
   }
 }
 
+.guide-page .sl-markdown-content table:has(th:nth-child(3):last-child) {
+  table-layout: auto !important;
+}
+
+.guide-page .sl-markdown-content table:has(th:nth-child(3):last-child) :is(th, td):nth-child(n) {
+  width: auto !important;
+  word-break: normal !important;
+  overflow-wrap: normal !important;
+}
+
+@media (min-width: 641px) {
+  .guide-page .sl-markdown-content table {
+    display: table !important;
+    width: 100% !important;
+  }
+}
+
 @media (max-width: 640px) {
   .guide-page .sl-markdown-content table {
     display: block;
-    overflow-x: auto;
+    width: auto;
     font-size: 0.8rem;
   }
 
   .guide-page .sl-markdown-content :is(th, td) {
     padding: 0.45rem 0.6rem;
+  }
+
+  .guide-page .sl-markdown-content table code {
+    overflow-wrap: anywhere;
   }
 }

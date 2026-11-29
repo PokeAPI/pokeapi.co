@@ -36,9 +36,9 @@ Each chain is a recursive tree of `ChainLink` objects with a `species` and an `e
 
 | Field | Type | Description |
 | :--- | :--- | :--- |
-| `required_pokemon_form` | `object` <Badge text="nullable" variant="caution" /> | Specific form required to trigger this evolution (`{name, url}`). Defaults to the base species if not set. |
-| `evolved_pokemon_form` | `object` <Badge text="nullable" variant="caution" /> | Specific form resulting from this evolution (`{name, url}`). Defaults to the base species if not set. |
-| `condition_expression` | `object` <Badge text="nullable" variant="caution" /> | Postfix / Reverse Polish Notation (RPN) formula for data-driven form branching (`{expression, percentage_chance}`). |
+| `required_pokemon_form` | <Badge text="object?" variant="caution" /> | Specific form required to trigger this evolution (`{name, url}`). Defaults to the base species if not set. |
+| `evolved_pokemon_form` | <Badge text="object?" variant="caution" /> | Specific form resulting from this evolution (`{name, url}`). Defaults to the base species if not set. |
+| `condition_expression` | <Badge text="object?" variant="caution" /> | Postfix / Reverse Polish Notation (RPN) formula for data-driven form branching (`{expression, percentage_chance}`). |
 
 **Standard condition keys**: `trigger`, `min_level`, `item`, `held_item`, `time_of_day`, `location`, `gender`, `known_move`, `region`, etc.
 

@@ -37,7 +37,7 @@ const authorList: Author[] = (Array.isArray(rawAuthors) ? rawAuthors : rawAuthor
 </Default>
 {isGuide && (editUrl || lastUpdated || authorList.length > 0) && (
   <div class="doc-metadata">
-    <div class="flex items-center gap-3 sm:gap-4 flex-wrap">
+    <div class="flex items-center gap-3 flex-wrap">
       {authorList.length > 0 && (
         <div class="inline-flex items-center pl-0.5" aria-label="Authors">
           {authorList.map((author) => (

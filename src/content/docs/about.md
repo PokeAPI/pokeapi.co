@@ -4,17 +4,17 @@ description: The RESTful Pokémon API.
 keywords: [about]
 ---
 
-### What is this?
+## What is this?
 
 This website provides a `RESTful API` interface to highly detailed objects built from thousands of lines of data related to [Pokémon](https://en.wikipedia.org/wiki/Pokemon). We specifically cover the video game franchise. Using this website, you can consume information on Pokémon, their moves, abilities, types, egg groups and much, much more.
 
-### What is an API?
+## What is an API?
 
 > An **API (Application Programming Interface)** is a contract that allow developers to interact with an application through a set of interfaces. In this case, the application is a database of thousands of Pokémon-related objects, and the interfaces are `URL` links.
 >
 > A **RESTful API** is an API that conforms to a set of loose conventions based on `HTTP` verbs, errors, and hyperlinks.
 
-### Aren't there 101 other Pokémon websites already?
+## Aren't there 101 other Pokémon websites already?
 
 Yes and that's exactly the problem!
 
@@ -26,7 +26,7 @@ Often, and especially when new Pokémon games or updates are released, those 101
 
 This solves that problem. If all those sites consumed their data from here, they would have the exact same information that is updated at exactly the same time, with no errors between each website. The overall benefit is a better **collaboration and consistency** across all the different Pokémon websites and applications. It's good for all!
 
-### How much information is stored here?
+## How much information is stored here?
 
 A lot.
 
@@ -44,11 +44,11 @@ We currently have **tens of thousands** of individual items in our database, inc
 
 And that's just scratching the surface! To see all the different types of data we have, check out [the docs](../v2/).
 
-### The API is missing stuff!
+## The API is missing stuff!
 
 We know! Feel free to contribute to open issues and discussions on [GitHub](https://github.com/PokeAPI/pokeapi/).
 
-### So who built this?
+## So who built this?
 
 PokéAPI `V1` was created by [Paul Hallett](https://github.com/phalt) as a weekend project but it quickly became more than a weekend's worth of work. In December of 2014 Paul deprecated `V1` in favor of working on `V2`.
 
@@ -82,7 +82,7 @@ The current owners of the PokéAPI project are [Paul Hallet](https://github.com/
 
 We also have a [GitHub organization](https://github.com/pokeapi) of contributors that you are welcome to join!
 
-### Where did you get all of this data?
+## Where did you get all of this data?
 
 We gathered the information on this site from various resources:
 
@@ -90,7 +90,7 @@ We gathered the information on this site from various resources:
 
 Newer data is scraped from different resources which are considered to be trustful.
 
-### What's the technology stack?
+## What's the technology stack?
 
 Up until November 2018, the API and website were built together in a single [`Python`](https://python.org) project using the [`Django` framework](https://djangoproject.com) and paired with a [`PostgreSQL`](https://www.postgresql.org) database to store the data. [`Django REST Framework`](http://www.django-rest-framework.org/) was used to expose the data through a `RESTful API`. The entire stack was deployed at [`DigitalOcean`](https://www.digitalocean.com/), initially paid by Paul and then sponsored directly by DigitalOcean itself.
 

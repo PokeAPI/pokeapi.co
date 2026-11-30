@@ -1,0 +1,62 @@
+---
+import { marked } from 'marked';
+
+const { url, from = '', to = '' } = Astro.props;
+
+const response = await fetch(url);
+const rawMarkdown = await response.text();
+
+// Slice lines between `from` and `to`
+const lines = rawMarkdown.replace(/\r\n/g, '\n').split('\n');
+const startIndex = from ? lines.findIndex((l) => l.trim() === from.trim()) : 0;
+const endIndex = to ? lines.findIndex((l, i) => i > startIndex && l.trim() === to.trim()) : -1;
+
+let sliced = lines
+  .slice(startIndex !== -1 ? startIndex : 0, endIndex !== -1 ? endIndex : lines.length)
+  .join('\n');
+
+// Fix relative sprite paths so images load from GitHub
+const repoBase = url.substring(0, url.lastIndexOf('/') + 1);
+sliced = sliced.replace(/src=["'](?!https?:\/\/|\/)([^"']+)["']/g, `src="${repoBase}$1"`);
+
+const htmlContent = await marked.parse(sliced);
+---
+
+<div class="github-readme" set:html={htmlContent} />
+
+<script>
+  const tocList = document.querySelector('starlight-toc ul');
+  const headings = document.querySelectorAll('.github-readme h2, .github-readme h3');
+
+  if (tocList && headings.length > 0) {
+    const sampleLink = tocList.querySelector('a');
+    const linkClass = sampleLink ? sampleLink.className : '';
+
+    headings.forEach((h) => {
+      if (!h.id) {
+        h.id = h.textContent
+          .toLowerCase()
+          .trim()
+          .replace(/[^\w]+/g, '-')
+          .replace(/^-|-$/g, '');
+      }
+
+      const li = document.createElement('li');
+      if (h.tagName === 'H3') li.style.paddingInlineStart = '1rem';
+      li.innerHTML = `<a href="#${h.id}" class="${linkClass}"><span>${h.textContent}</span></a>`;
+      tocList.appendChild(li);
+    });
+  }
+</script>
+
+<style>
+  .github-readme :global(img) {
+    max-width: 100px;
+    max-height: 100px;
+    display: inline-block;
+  }
+  .github-readme :global(table) {
+    display: block;
+    overflow-x: auto;
+  }
+</style>

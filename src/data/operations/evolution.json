@@ -1,7 +1,7 @@
 [
   {
     "name": "Evolution Chains",
-    "description": "Evolution chains are essentially family trees. They start with the lowest stage within a family and detail evolution conditions for each as well as Pokémon they can evolve into up through the hierarchy.",
+    "description": "Evolution chains are essentially family trees. They start with the lowest stage within a family and detail evolution conditions for each as well as Pokémon they can evolve into up through the hierarchy. Read more in the [evolution chains](/how-tos/evolution-chains) article.",
     "exampleRequest": "/v2/evolution-chain/{id}/",
     "responseModels": [
       {

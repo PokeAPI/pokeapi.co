@@ -25,7 +25,7 @@
   },
   "dependencies": {
     "@alenaksu/json-viewer": "^2.1.2",
-    "@astrojs/starlight": "^0.43.1",
+    "@astrojs/starlight": "^0.43.2",
     "@astrojs/starlight-tailwind": "^5.0.0",
     "@codemirror/lang-json": "^6.0.2",
     "@expressive-code/plugin-line-numbers": "^0.44.4",

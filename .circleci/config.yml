@@ -59,23 +59,6 @@ jobs:
           command: |
             curl -H 'Content-Type: application/json' -H "Circle-Token: $CIRCLECI_API_TOKEN_NARAMSIM" --data "{\"branch\":\"master\",\"parameters\":{\"deploy_location\":\"$CIRCLE_BRANCH\"}}" -X POST https://circleci.com/api/v2/project/github/PokeAPI/deploy/pipeline
 
-  purge_cache:
-    executor: node
-    steps:
-      - run:
-          name: Purge Cloudflare cache
-          command: |
-            sleep 10
-            curl https://api.cloudflare.com/client/v4/zones/1b447807502a801bdff3f71052fab25b/purge_cache \
-              -H 'Content-Type: application/json' \
-              -H "Authorization: Bearer $CF_POKEAPI_CIRCLECI_CACHE_PURGE_NARAMSIM" \
-              -d '{
-                "tags": [
-                  "website",
-                  "api_v2"
-                ]
-              }'
-
 workflows:
   version: 2
   test-and-deploy:

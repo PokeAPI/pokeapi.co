@@ -72,13 +72,7 @@ workflows:
               only:
                 - master
                 - staging
-      - purge_cache:
-          requires:
-            - build-test-and-deploy
-          filters:
-            branches:
-              only:
-                - master
+
   weekly:
     jobs:
       - build-and-test

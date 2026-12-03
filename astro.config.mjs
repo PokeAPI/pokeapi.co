@@ -9,6 +9,7 @@ import {existsSync} from "node:fs";
 import {resolve} from "node:path";
 import {injectOpenAPIExamples} from "./src/utils/openapi-schema.mjs";
 import {editorThemeCss} from "./src/utils/editor-theme.mjs";
+import mermaid from 'astro-mermaid';
 
 async function processOpenAPISchema(schemaUrl) {
   const publicDir = resolve("./public");
@@ -37,6 +38,10 @@ export default defineConfig({
   base: process.env.BASE_URL || "/",
   trailingSlash: "always",
   integrations: [
+    mermaid({
+      theme: 'forest',
+      autoTheme: true,
+    }),
     starlight({
       title: "PokéAPI",
       favicon: "/favicon.svg",

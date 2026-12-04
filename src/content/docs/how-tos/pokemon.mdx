@@ -1,0 +1,201 @@
+---
+title: "Species, Varieties & Forms"
+description: "How pokemon-species, pokemon, and pokemon-form interact in PokéAPI v2, common edge cases, and why the schema is structured this way."
+publishDate: 2026-12-03
+keywords: [pokemon, species, forms, varieties]
+sidebar:
+  order: 3
+authors:
+  - https://github.com/Naramsim
+---
+
+import "../../../components/markdown/guides.css";
+import { CardGrid, LinkCard } from "@astrojs/starlight/components";
+import FlowGraph from "../../../components/markdown/FlowGraph.astro";
+
+export const POKEMON_SPRITES = "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/";
+
+PokéAPI v2 splits Pokémon data across three resources:
+
+1. **[`pokemon-species`](../../v2/openapi/operations/pokemon_species_retrieve/)** (`/api/v2/pokemon-species/{id or name}/`)
+2. **[`pokemon`](../../v2/openapi/operations/pokemon_retrieve/)** (`/api/v2/pokemon/{id or name}/`)
+3. **[`pokemon-form`](../../v2/openapi/operations/pokemon_form_retrieve/)** (`/api/v2/pokemon-form/{id or name}/`)
+
+This three-tier split avoids duplicating heavy battle data across cosmetic variants while still supporting distinct battle forms.
+
+---
+
+## 1. The Three-Tier Model
+
+Data flows top-down from **lore & species identity** to **battle mechanics** to **visual appearance**:
+
+<FlowGraph
+  layerGap={116}
+  layers={[
+    [
+      {
+        id: "species",
+        label: "pokemon-species",
+        sublabel: "National Dex & Lore",
+        variant: "accent",
+        bullets: [
+          "evolution_chain, flavor_text_entries",
+          "egg_groups, capture_rate",
+          "is_legendary, is_mythical",
+        ],
+      },
+    ],
+    [
+      {
+        id: "poke-default",
+        label: "pokemon (Default)",
+        sublabel: "Battle Mechanics",
+        bullets: ["stats, types, abilities", "moves, height, weight"],
+      },
+      {
+        id: "poke-alt",
+        label: "pokemon (Alternate)",
+        sublabel: "Mega, Regional, Stat Forms",
+        bullets: ["distinct stats, types, or moves"],
+      },
+    ],
+    [
+      {
+        id: "form-default",
+        label: "pokemon-form (Default)",
+        sublabel: "is_default: true",
+      },
+      {
+        id: "form-cosmetic",
+        label: "pokemon-form (Cosmetic)",
+        sublabel: "e.g. vivillon-polar",
+      },
+      {
+        id: "form-special",
+        label: "pokemon-form (Special)",
+        sublabel: "is_mega, is_battle_only",
+      },
+    ],
+  ]}
+  edges={[
+    { from: "species", to: "poke-default", label: "varieties[] (is_default: true)", labelPos: 0.5 },
+    { from: "species", to: "poke-alt", label: "varieties[] (is_default: false)", labelPos: 0.5 },
+    { from: "poke-default", to: "form-default", label: "forms[]", labelPos: 0.5 },
+    { from: "poke-default", to: "form-cosmetic", label: "forms[]", labelPos: 0.5 },
+    { from: "poke-alt", to: "form-special", label: "forms[]", labelPos: 0.5 },
+  ]}
+/>
+
+### 1.1 Resource Responsibilities
+
+| Resource | Purpose | Data Stored |
+| :--- | :--- | :--- |
+| [`pokemon-species`](../../v2/openapi/operations/pokemon_species_retrieve/) | Overarching species identity (1-to-1 with National Pokédex). | Flavor text, `evolution_chain`, gender ratio, egg groups, capture rate, localized names, `varieties[]`. |
+| [`pokemon`](../../v2/openapi/operations/pokemon_retrieve/) | Distinct **battle/mechanical** entities ("varieties"). | Base stats, types, abilities, move learnsets, base experience, height/weight, `forms[]`. |
+| [`pokemon-form`](../../v2/openapi/operations/pokemon_form_retrieve/) | Distinct **visual/cosmetic** appearances ("forms"). | Form sprites, localized form names, `form_name`, flags (`is_default`, `is_mega`, `is_battle_only`). |
+
+### 1.2 Why Not Two Tiers?
+
+If `pokemon` and `pokemon-form` were merged, every purely visual variant would duplicate full battle metadata (stats, abilities, and 100+ learnset entries). As discussed in [PokeAPI Issue #401](https://github.com/PokeAPI/pokeapi/issues/401), this explains why **Vivillon** (`pokemon-species/666`) has **1 `pokemon` variety** with **20 cosmetic `pokemon-form`s**, whereas **Wormadam** (`pokemon-species/413`) has **3 `pokemon` varieties** (`wormadam-plant`, `wormadam-sandy`, `wormadam-trash`) because its stats, types, and moves change per cloak. Similarly, Unown shares one `pokemon` across 28 shapes, and Alcremie shares one across 63 combinations:
+
+<FlowGraph
+  layerGap={112}
+  layers={[
+    [
+      { id: "vivillon", label: "vivillon", sublabel: "pokemon (shared stats)", icon: `${POKEMON_SPRITES}666.png`, variant: "accent" },
+    ],
+    [
+      { id: "meadow", label: "vivillon-meadow", sublabel: "pokemon-form", icon: `${POKEMON_SPRITES}666.png` },
+      { id: "polar", label: "vivillon-polar", sublabel: "pokemon-form", icon: `${POKEMON_SPRITES}666-polar.png` },
+      { id: "elegant", label: "vivillon-elegant", sublabel: "pokemon-form", icon: `${POKEMON_SPRITES}666-elegant.png` },
+      { id: "sun", label: "vivillon-sun", sublabel: "pokemon-form", icon: `${POKEMON_SPRITES}666-sun.png` },
+    ],
+  ]}
+  edges={[
+    { from: "vivillon", to: "meadow", label: "forms[]" },
+    { from: "vivillon", to: "polar", label: "forms[]" },
+    { from: "vivillon", to: "elegant", label: "forms[]" },
+    { from: "vivillon", to: "sun", label: "forms[]" },
+  ]}
+/>
+
+:::note[Gender Differences]
+Purely visual gender differences (like Venusaur or Pikachu) do not create `pokemon-form` entries; instead, `pokemon-species.has_gender_differences` is `true` and female sprites live under `pokemon.sprites.front_female`. Species with distinct stats or moves by gender (like Meowstic or Indeedee) use separate `pokemon` varieties.
+:::
+
+---
+
+## 2. Common Edge Cases
+
+In theory, **mechanical changes** create a new `pokemon` variety and **visual-only changes** create a new `pokemon-form`. In practice (see [PokeAPI Issue #401](https://github.com/PokeAPI/pokeapi/issues/401)), Pokémon game mechanics create a few recurring friction points.
+
+### 2.1 Hybrid Forms (Minior, Pikachu)
+Some Pokémon mix mechanical and cosmetic differences at the same time:
+* **Minior** has two stat states (*Meteor* vs. *Core*) across seven cosmetic colors.
+* **Pikachu** has cosmetic cap/costume forms where certain costumes also restrict evolution or grant exclusive moves.
+* **Castform**, **Arceus**, and **Silvally** shift types in battle via abilities or held items.
+
+### 2.2 Default Slug Suffixes (Deoxys, Giratina)
+Single-form species map `/pokemon-species/bulbasaur` directly to `/pokemon/bulbasaur`. Multi-variety species often include a form suffix on the default `pokemon` slug, so naive `/pokemon/${speciesName}` lookups fail unless you check `varieties[].is_default === true`:
+
+* `deoxys` &rarr; `deoxys-normal`
+* `giratina` &rarr; `giratina-altered`
+* `keldeo` &rarr; `keldeo-ordinary`
+* `meloetta` &rarr; `meloetta-aria`
+
+<FlowGraph
+  layerGap={116}
+  layers={[
+    [
+      { id: "deoxys", label: "deoxys", sublabel: "pokemon-species", icon: `${POKEMON_SPRITES}386.png`, variant: "accent" },
+    ],
+    [
+      { id: "normal", label: "deoxys-normal", sublabel: "pokemon (default)", icon: `${POKEMON_SPRITES}386.png` },
+      { id: "attack", label: "deoxys-attack", sublabel: "pokemon", icon: `${POKEMON_SPRITES}10001.png` },
+      { id: "defense", label: "deoxys-defense", sublabel: "pokemon", icon: `${POKEMON_SPRITES}10002.png` },
+      { id: "speed", label: "deoxys-speed", sublabel: "pokemon", icon: `${POKEMON_SPRITES}10003.png` },
+    ],
+  ]}
+  edges={[
+    { from: "deoxys", to: "normal", label: "is_default: true" },
+    { from: "deoxys", to: "attack", label: "is_default: false" },
+    { from: "deoxys", to: "defense", label: "is_default: false" },
+    { from: "deoxys", to: "speed", label: "is_default: false" },
+  ]}
+/>
+
+### 2.3 Traversal Overhead
+Roughly 85–90% of Pokémon have one variety and one form, yet building a full profile (Pokédex text + evolution chain + stats + form flags) still requires traversing all three endpoints.
+
+### 2.4 Species-Level Metadata on Regional Variants
+`evolution_chain` and `flavor_text_entries` live on `pokemon-species`, so regional varieties (Alolan, Galarian, Hisuian, Paldean) share one parent species record. Regional forms that have their own Pokédex entries or evolve into entirely different species (such as Paldean Wooper evolving into Clodsire instead of Quagsire) must still be resolved through `evolution_details` rather than on the `pokemon` variety itself (see [Issue #1037](https://github.com/PokeAPI/pokeapi/issues/1037)).
+
+:::caution[Schema Gotchas]
+`pokemon-form` includes its own `types` array specifically for **Arceus** and **Silvally**, whose held items change only their type while keeping identical stats and learnsets ([Issue #1685](https://github.com/PokeAPI/pokeapi/issues/1685)).
+:::
+
+---
+
+## 3. Why It's Built This Way
+
+1. **Legacy Relational Schema (`veekun`)**: PokéAPI v2's database was modeled on early `veekun/pokedex` tables built around Generations I–V, before Mega Evolutions, Regional Forms, and Gigantamax existed.
+2. **Non-Uniform Game Mechanics**: New generations regularly introduce exceptions (battle-only forms, item-linked type shifts, costume-locked moves) that resist rigid categorization.
+3. **CSV Data Pipeline**: Data is maintained in cross-referenced CSV tables across every generation; changing core foreign keys requires migrating thousands of rows.
+4. **Backwards Compatibility**: Flattening or renaming `/api/v2` endpoints would break existing apps, bots, and tutorials unless a separate `/api/v3` were maintained alongside it (see [PokeAPI Issue #1086](https://github.com/PokeAPI/pokeapi/issues/1086)).
+
+---
+
+## Next Steps
+
+<CardGrid>
+  <LinkCard
+    title="Pokémon API Reference"
+    description="Inspect the OpenAPI specification for pokemon, pokemon-species, and pokemon-form."
+    href={`${import.meta.env.BASE_URL}v2/openapi/operations/pokemon_retrieve/`}
+  />
+  <LinkCard
+    title="Evolution Chains"
+    description="Learn how evolution chains link species and forms together."
+    href={`${import.meta.env.BASE_URL}how-tos/evolution-chains/`}
+  />
+</CardGrid>

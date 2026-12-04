@@ -183,6 +183,14 @@ Roughly 85–90% of Pokémon have one variety and one form, yet building a full 
 3. **CSV Data Pipeline**: Data is maintained in cross-referenced CSV tables across every generation; changing core foreign keys requires migrating thousands of rows.
 4. **Backwards Compatibility**: Flattening or renaming `/api/v2` endpoints would break existing apps, bots, and tutorials unless a separate `/api/v3` were maintained alongside it (see [PokeAPI Issue #1086](https://github.com/PokeAPI/pokeapi/issues/1086)).
 
+## Interactive search
+
+To better understand how pokemons are mapped into the three categories the following search functionality can be used to query simoultaneously all the three resources. Good search examples are: _arceus_, _deoxys_, _minior_, _wooper_.
+
+import PokeLists from "../../../components/markdown/pokelist.astro";
+
+<PokeLists />
+
 ---
 
 ## Next Steps

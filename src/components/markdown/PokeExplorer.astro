@@ -1,0 +1,201 @@
+---
+import FlowGraph from "./FlowGraph.astro";
+
+interface Props {
+  loader: "pokemon" | "evolution";
+  chips: string[];
+  defaultSpecies: string;
+}
+
+const { loader, chips, defaultSpecies } = Astro.props;
+---
+
+<poke-explorer class="not-content my-6 block" data-loader={loader} data-default={defaultSpecies}>
+  <div class="relative flex items-center rounded-lg border border-(--sl-color-gray-5) bg-(--sl-color-black) px-3 py-2 focus-within:border-(--sl-color-accent)">
+    <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="mr-2 shrink-0 text-(--sl-color-gray-3)">
+      <circle cx="11" cy="11" r="8" /><line x1="21" y1="21" x2="16.65" y2="16.65" />
+    </svg>
+    <input type="search" class="pe-in w-full border-0 bg-transparent text-sm text-(--sl-color-white) outline-none placeholder:text-(--sl-color-gray-3)" placeholder={`Search Pokémon species (e.g. ${chips.slice(0, 3).join(", ")})...`} aria-label="Search Pokémon species" autocomplete="off" />
+    <ul class="pe-list absolute top-full right-0 left-0 z-30 mt-1 hidden max-h-56 list-none overflow-y-auto rounded-lg border border-(--sl-color-gray-5) bg-(--sl-color-bg-nav) p-1 shadow-lg"></ul>
+  </div>
+
+  <div class="mt-2.5 flex flex-wrap items-center gap-1.5 text-xs">
+    <span class="text-(--sl-color-gray-3)">Try:</span>
+    {chips.map((name) => (
+      <button type="button" data-pick={name} class="cursor-pointer rounded-full border border-(--sl-color-gray-5) bg-(--sl-color-gray-6) px-2.5 py-0.5 font-mono text-xs text-(--sl-color-gray-2) transition hover:border-(--sl-color-accent) hover:text-(--sl-color-white)">{name}</button>
+    ))}
+    <span class="pe-status ml-auto text-[11px] text-(--sl-color-gray-3)"></span>
+  </div>
+
+  <FlowGraph layers={[]} edges={[]} layerGap={124} frame />
+</poke-explorer>
+
+<script>
+  const API = "https://pokeapi.co/api/v2";
+  const SPRITE = "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon";
+  const get = (url: string) => fetch(url).then((r) => { if (!r.ok) throw new Error(`${r.status}`); return r.json(); });
+  const idOf = (url: string) => url.split("/").filter(Boolean).pop()!;
+
+  const OPS = new Set(["+", "-", "*", "/", "%", ">>", "<<", "==", "!=", "<", "<=", ">", ">="]);
+  const SKIP = new Set(["required_pokemon_form", "evolved_pokemon_form", "is_default", "version_group", "trigger"]);
+  const REL_STATS: Record<string, string> = { "1": "atk > def", "-1": "atk < def", "0": "atk = def" };
+
+  const rpnToInfix = (expr: string) => {
+    const s: string[] = [];
+    for (const t of expr.trim().split(/\s+/)) {
+      if (OPS.has(t) && s.length >= 2) { const b = s.pop()!, a = s.pop()!; s.push(`(${a} ${t} ${b})`); }
+      else s.push(t);
+    }
+    return s[0] || expr;
+  };
+
+  const evoLabel = (details: any[] = []) => {
+    const fmt = (d: any) => {
+      const conds: string[] = [];
+      for (const [k, v] of Object.entries(d)) {
+        if (SKIP.has(k) || v === null || v === false || v === "") continue;
+        if (k === "condition_expression") {
+          const c = v as any;
+          if (c.expression) conds.push(rpnToInfix(c.expression));
+          if (c.percentage_chance != null) conds.push(`${c.percentage_chance}%`);
+        } else if (k === "relative_physical_stats") conds.push(REL_STATS[String(v)] ?? `${v}`);
+        else if (k === "gender") conds.push(v === 1 ? "♀" : v === 2 ? "♂" : `${v}`);
+        else if (k === "min_level") conds.push(`lv ${v}`);
+        else if (k === "location") conds.push(`at ${(v as any).name}`);
+        else if (k === "time_of_day") conds.push(`(${v})`);
+        else if (v === true) conds.push(k.replace(/_/g, " "));
+        else if (typeof v === "object" && "name" in (v as any)) conds.push((v as any).name);
+        else conds.push(`${k.replace(/_/g, " ")}: ${v}`);
+      }
+      return conds.join(" ") || d.trigger?.name || "evolve";
+    };
+    const parts = [...new Set(details.map(fmt))];
+    return parts.length > 2 ? `${parts[0]} / +${parts.length - 1}` : parts.join(" / ") || "evolve";
+  };
+
+  const loaders: Record<string, (name: string) => Promise<{ layers: any[][]; edges: any[] }>> = {
+    async pokemon(name) {
+      const s = await get(`${API}/pokemon-species/${encodeURIComponent(name)}`);
+      const vars = s.varieties || [];
+      const pokes = await Promise.all(vars.map((v: any) => get(v.pokemon.url)));
+      const def = pokes.find((_, i) => vars[i].is_default) || pokes[0];
+
+      const sNode = { id: `s-${s.id}`, label: s.name, sublabel: `/pokemon-species/${s.id}`, href: `${API}/pokemon-species/${s.id}/`, icon: def?.sprites?.front_default, variant: "accent" };
+      const edges: any[] = [];
+      const formJobs: { pId: string; url: string }[] = [];
+
+      const pNodes = pokes.map((p, i) => {
+        const pId = `p-${p.id}`;
+        edges.push({ from: sNode.id, to: pId, label: vars[i].is_default ? "varieties[] (default)" : "varieties[]" });
+        (p.forms || []).forEach((f: any) => formJobs.push({ pId, url: f.url }));
+        return { id: pId, label: p.name, sublabel: `/pokemon/${p.id}`, href: `${API}/pokemon/${p.id}/`, icon: p.sprites?.front_default, variant: vars[i].is_default ? "accent" : "default" };
+      });
+
+      const fNodes = (await Promise.all(formJobs.map((j) => get(j.url)))).map((f, i) => {
+        edges.push({ from: formJobs[i].pId, to: `f-${f.id}`, label: "forms[]" });
+        return { id: `f-${f.id}`, label: f.name, sublabel: `/pokemon-form/${f.id}`, href: `${API}/pokemon-form/${f.id}/`, icon: f.sprites?.front_default };
+      });
+
+      return { layers: fNodes.length ? [[sNode], pNodes, fNodes] : [[sNode], pNodes], edges };
+    },
+
+    async evolution(name) {
+      const s = await get(`${API}/pokemon-species/${encodeURIComponent(name)}`);
+      const evo = await get(s.evolution_chain.url);
+      const layers: any[][] = [];
+      const nodes = new Map<string, any>();
+      const edgeMap = new Map<string, { from: string; to: string; details: any[] }>();
+      const formJobs: Promise<void>[] = [];
+
+      const ensure = (ref: { name: string; url: string }, speciesName: string, depth: number) => {
+        const isForm = ref.url.includes("/pokemon-form/");
+        const id = idOf(ref.url);
+        const key = `${depth}:${isForm ? "f" : "sp"}-${id}`;
+        if (!nodes.has(key)) {
+          const n: any = { id: key, label: ref.name, sublabel: `/${isForm ? "pokemon-form" : "pokemon-species"}/${id}`, href: ref.url, icon: isForm ? undefined : `${SPRITE}/${id}.png`, variant: speciesName === s.name ? "accent" : "default" };
+          nodes.set(key, n);
+          (layers[depth] ??= []).push(n);
+          if (isForm) formJobs.push(get(ref.url).then((f) => { n.icon = f.sprites?.front_default; }));
+        }
+        return key;
+      };
+
+      const walk = (node: any, depth: number) => {
+        if (!node.evolves_to?.length) ensure(node.species, node.species.name, depth);
+        for (const child of node.evolves_to || []) {
+          for (const d of child.evolution_details?.length ? child.evolution_details : [{}]) {
+            const from = ensure(d.required_pokemon_form || node.species, node.species.name, depth);
+            const to = ensure(d.evolved_pokemon_form || child.species, child.species.name, depth + 1);
+            const eKey = `${from}->${to}`;
+            if (!edgeMap.has(eKey)) edgeMap.set(eKey, { from, to, details: [] });
+            edgeMap.get(eKey)!.details.push(d);
+          }
+          walk(child, depth + 1);
+        }
+      };
+
+      walk(evo.chain, 0);
+      await Promise.all(formJobs);
+      const edges = [...edgeMap.values()].map((e) => ({ from: e.from, to: e.to, label: evoLabel(e.details) }));
+      return { layers, edges };
+    },
+  };
+
+  class PokeExplorer extends HTMLElement {
+    private names: string[] | null = null;
+    private input!: HTMLInputElement;
+    private list!: HTMLUListElement;
+    private status!: HTMLElement;
+    private graph!: HTMLElement & { setGraph: (l: any[], e: any[], g?: number) => void };
+
+    connectedCallback() {
+      this.input = this.querySelector(".pe-in")!;
+      this.list = this.querySelector(".pe-list")!;
+      this.status = this.querySelector(".pe-status")!;
+      this.graph = this.querySelector("flow-graph") as any;
+
+      this.querySelectorAll<HTMLButtonElement>("[data-pick]").forEach((b) => b.addEventListener("click", () => this.pick(b.dataset.pick!)));
+      this.input.addEventListener("input", () => this.filter());
+      this.input.addEventListener("keydown", (e) => {
+        if (e.key === "Enter") { e.preventDefault(); this.pick(this.list.querySelector<HTMLButtonElement>("button")?.dataset.pick || this.input.value.trim().toLowerCase()); }
+        else if (e.key === "Escape") this.list.classList.add("hidden");
+      });
+      document.addEventListener("click", (e) => { if (!this.contains(e.target as Node)) this.list.classList.add("hidden"); });
+      this.load(this.dataset.default!);
+    }
+
+    private pick(name: string) {
+      if (!name) return;
+      this.input.value = name;
+      this.list.classList.add("hidden");
+      this.load(name);
+    }
+
+    private async filter() {
+      const q = this.input.value.trim().toLowerCase();
+      if (!q) return this.list.classList.add("hidden");
+      this.names ??= (await get(`${API}/pokemon-species?limit=2000`)).results.map((r: any) => r.name);
+      const hits = this.names!.filter((n) => n.includes(q)).sort((a, b) => +b.startsWith(q) - +a.startsWith(q)).slice(0, 8);
+      this.list.innerHTML = "";
+      hits.forEach((name) => {
+        const btn = Object.assign(document.createElement("button"), { type: "button", textContent: name, className: "w-full cursor-pointer rounded border-0 bg-transparent px-2.5 py-1.5 text-left font-mono text-xs text-(--sl-color-gray-2) hover:bg-(--sl-color-gray-6) hover:text-(--sl-color-white)" });
+        btn.dataset.pick = name;
+        btn.addEventListener("click", () => this.pick(name));
+        this.list.appendChild(document.createElement("li")).appendChild(btn);
+      });
+      this.list.classList.toggle("hidden", !hits.length);
+    }
+
+    private async load(name: string) {
+      this.status.textContent = `Loading ${name}...`;
+      try {
+        const { layers, edges } = await loaders[this.dataset.loader!](name);
+        this.graph.setGraph(layers, edges);
+        this.status.textContent = "Click any node to open its API JSON";
+      } catch {
+        this.status.textContent = `"${name}" not found`;
+      }
+    }
+  }
+  if (!customElements.get("poke-explorer")) customElements.define("poke-explorer", PokeExplorer);
+</script>

@@ -185,6 +185,20 @@ Roughly 85–90% of Pokémon have one variety and one form, yet building a full 
 
 ---
 
+## 4. Interactive Explorer
+
+Search any species to inspect how `pokemon-species`, `pokemon`, and `pokemon-form` connect in the live API:
+
+import PokeExplorer from "../../../components/markdown/PokeExplorer.astro";
+
+<PokeExplorer
+  loader="pokemon"
+  defaultSpecies="deoxys"
+  chips={["deoxys", "floette", "meowth", "rotom", "burmy", "arceus"]}
+/>
+
+---
+
 ## Next Steps
 
 <CardGrid>

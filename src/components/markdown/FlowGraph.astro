@@ -6,6 +6,7 @@ export interface GraphNode {
   icon?: string;
   bullets?: string[];
   variant?: "default" | "accent" | "muted";
+  href?: string;
 }
 
 export interface GraphEdge {
@@ -77,7 +78,7 @@ const uid = `fg-${Math.random().toString(36).slice(2, 9)}`;
 
     <div class="fg-labels pointer-events-none absolute inset-0 z-3" aria-hidden="true" />
 
-    <div class="relative z-2 flex flex-col" style={`gap: ${layerGap}px;`}>
+    <div class="fg-layers relative z-2 flex flex-col" style={`gap: ${layerGap}px;`}>
       {layers.map((layer) => (
         <div class="flex flex-nowrap items-stretch justify-evenly gap-3">
           {layer.map((node) => (
@@ -187,6 +188,7 @@ const uid = `fg-${Math.random().toString(36).slice(2, 9)}`;
 </style>
 
 <script>
+  type GNode = { id: string; label: string; sublabel?: string; icon?: string; bullets?: string[]; variant?: "default" | "accent" | "muted"; href?: string };
   type Edge = { from: string; to: string; label?: string; sublabel?: string; icon?: string; bullets?: string[]; labelPos?: number; style?: "inline" | "callout" };
   type Box = { l: number; r: number; t: number; b: number };
   const NS = "http://www.w3.org/2000/svg";
@@ -213,6 +215,15 @@ const uid = `fg-${Math.random().toString(36).slice(2, 9)}`;
       try { this.edges = JSON.parse(this.dataset.edges || "[]"); } catch { this.edges = []; }
       this.ro = new ResizeObserver(() => this.draw());
       this.ro.observe(this);
+      this.bindNodes();
+      requestAnimationFrame(() => {
+        this.draw();
+        this.scrollLeft = Math.max(0, (this.scrollWidth - this.clientWidth) / 2);
+      });
+    }
+    disconnectedCallback() { this.ro?.disconnect(); }
+
+    private bindNodes() {
       this.querySelectorAll<HTMLElement>("[data-node-id]").forEach((n) => {
         const id = n.dataset.nodeId!;
         n.addEventListener("mouseenter", () => this.toggle(id, true));
@@ -224,9 +235,38 @@ const uid = `fg-${Math.random().toString(36).slice(2, 9)}`;
           if (this.selectedId) this.toggle(this.selectedId, true);
         });
       });
-      requestAnimationFrame(() => this.draw());
     }
-    disconnectedCallback() { this.ro?.disconnect(); }
+
+    setGraph(layers: GNode[][], edges: Edge[], layerGap?: number) {
+      const wrap = this.querySelector<HTMLElement>(".fg-layers");
+      if (!wrap) return;
+      if (layerGap !== undefined) wrap.style.gap = `${layerGap}px`;
+      wrap.innerHTML = "";
+      this.selectedId = null;
+      this.edges = edges;
+      for (const layer of layers) {
+        const row = h("div", "flex flex-nowrap items-stretch justify-evenly gap-3");
+        for (const node of layer) {
+          const el = h(node.href ? "a" : "div", `fg-node group flex min-w-19.5 max-w-[320px] flex-col items-center justify-center rounded-xl border px-2.5 py-2 no-underline shadow-sm transition hover:-translate-y-0.5 hover:border-(--sl-color-accent) ${node.variant === "accent" ? "border-(--sl-color-accent)/60" : "border-(--sl-color-gray-4)/45"}`);
+          el.dataset.nodeId = node.id;
+          if (node.href) Object.assign(el, { href: node.href, target: "_blank", rel: "noopener noreferrer" });
+          if (node.icon) {
+            const img = Object.assign(document.createElement("img"), { src: node.icon, alt: node.label, width: 56, height: 56, className: "h-14 w-14 object-contain [image-rendering:pixelated] transition-transform group-hover:scale-105" });
+            if (!img.complete) img.addEventListener("load", () => requestAnimationFrame(() => this.draw()), { once: true });
+            el.appendChild(img);
+          }
+          el.appendChild(h("span", "mt-0.5 text-center font-mono text-xs font-semibold leading-tight text-(--sl-color-white)", node.label));
+          if (node.sublabel) el.appendChild(h("span", "mt-0.5 text-center text-[11px] leading-tight text-(--sl-color-gray-3)", node.sublabel));
+          row.appendChild(el);
+        }
+        wrap.appendChild(row);
+      }
+      this.bindNodes();
+      requestAnimationFrame(() => {
+        this.draw();
+        this.scrollLeft = Math.max(0, (this.scrollWidth - this.clientWidth) / 2);
+      });
+    }
 
     private toggle(id: string, on: boolean) {
       this.querySelectorAll<Element>(".fg-path, .fg-dot, .fg-pill").forEach((el) => {

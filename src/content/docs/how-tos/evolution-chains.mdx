@@ -12,6 +12,7 @@ authors:
 import "../../../components/markdown/guides.css";
 import { Steps, Tabs, TabItem, Aside, Card, CardGrid, LinkCard, Badge } from '@astrojs/starlight/components';
 import FlowGraph from "../../../components/markdown/FlowGraph.astro";
+import PokeExplorer from "../../../components/markdown/PokeExplorer.astro";
 
 export const POKEMON_SPRITES = "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/";
 export const ITEM_SPRITES = "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/items/";
@@ -620,6 +621,18 @@ Once you account for form-specific branches and alternative methods, the true mo
 | `evolution_details` | **Edge Weights / Predicates** | Guard conditions (level, item, RPN expression) required to traverse the edge. |
 | Multiple details on 1 link | **Multi-Graph (Parallel Edges)** | Multiple valid methods to evolve between the same source and target. |
 | `required_pokemon_form` | **Vertex Splitting / Forest Projection** | Decomposes a single species tree into distinct form lineages. |
+
+---
+
+## 7. Interactive Explorer
+
+Search any Pokémon species to inspect its `evolution-chain` tree and evolution triggers live against PokéAPI.
+
+<PokeExplorer
+  loader="evolution"
+  defaultSpecies="eevee"
+  chips={["eevee", "ralts", "wurmple", "applin", "tyrogue", "burmy"]}
+/>
 
 ---
 

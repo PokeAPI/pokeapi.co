@@ -155,10 +155,10 @@
   resolved "https://registry.yarnpkg.com/@astrojs/starlight-tailwind/-/starlight-tailwind-5.0.0.tgz#824f5703fa7cb133bcd62dc58ebcc36f8621134e"
   integrity sha512-VivF+bWg++4ma/ffr5sgHsd/ONtGdVJIKAaRZ6jmL4yqxy7bviu59MGNi5aW3nd8psP9i/aivBTrpwGxRM1XyA==
 
-"@astrojs/starlight@^0.43.1":
-  version "0.43.1"
-  resolved "https://registry.yarnpkg.com/@astrojs/starlight/-/starlight-0.43.1.tgz#dcb8e00fbbd946964aacb61422627dac54ff04b3"
-  integrity sha512-GhTK+93UNejoQThnYbEkJAlRJiOtctxOCnFtLcUMSTraT75vzS1E89xdMtKOdKcUDD2wx+taJxsfrA3UBs0QgQ==
+"@astrojs/starlight@^0.43.2":
+  version "0.43.2"
+  resolved "https://registry.yarnpkg.com/@astrojs/starlight/-/starlight-0.43.2.tgz#ac666334d61123293f3042d04c913dd6d941e19c"
+  integrity sha512-ZKNLpDdlExdVD3EugTUtJx4bUPcIBIZwgpm9sR4bDgHOn9u42x5GVgMQPlyPpXdechjadb0URJLQE6oPm0F3vw==
   dependencies:
     "@astrojs/markdown-satteri" "^0.4.3"
     "@astrojs/mdx" "^8.0.3"

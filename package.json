@@ -29,7 +29,7 @@
     "@astrojs/starlight-tailwind": "^5.0.0",
     "@codemirror/lang-json": "^6.0.2",
     "@expressive-code/plugin-line-numbers": "^0.44.4",
-    "@lucide/astro": "1.79.0",
+    "@lucide/astro": "1.83.0",
     "@tailwindcss/vite": "^4.3.5",
     "astro": "^7.4.13",
     "codemirror": "^6.0.2",

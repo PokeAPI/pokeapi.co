@@ -7,20 +7,32 @@ interface Props {
   defaultSpecies: string;
 }
 
+const { t } = Astro.locals;
+const strings = Object.fromEntries(
+  (["defaultVariety", "at", "evolve", "loading", "hint", "notFound"] as const).map((key) => [
+    key,
+    t(`custom.pokeExplorer.${key}`),
+  ])
+);
 const { loader, chips, defaultSpecies } = Astro.props;
 ---
 
-<poke-explorer class="not-content my-6 block" data-loader={loader} data-default={defaultSpecies}>
+<poke-explorer
+  class="not-content my-6 block"
+  data-loader={loader}
+  data-default={defaultSpecies}
+  data-strings={JSON.stringify(strings)}
+>
   <div class="relative flex items-center rounded-lg border border-(--sl-color-gray-5) bg-(--sl-color-black) px-3 py-2 focus-within:border-(--sl-color-accent)">
     <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="mr-2 shrink-0 text-(--sl-color-gray-3)">
       <circle cx="11" cy="11" r="8" /><line x1="21" y1="21" x2="16.65" y2="16.65" />
     </svg>
-    <input type="search" class="pe-in w-full border-0 bg-transparent text-sm text-(--sl-color-white) outline-none placeholder:text-(--sl-color-gray-3)" placeholder={`Search Pokémon species (e.g. ${chips.slice(0, 3).join(", ")})...`} aria-label="Search Pokémon species" autocomplete="off" />
+    <input type="search" class="pe-in w-full border-0 bg-transparent text-sm text-(--sl-color-white) outline-none placeholder:text-(--sl-color-gray-3)" placeholder={t("custom.pokeExplorer.searchPlaceholder").replace("{examples}", chips.slice(0, 3).join(", "))} aria-label={t("custom.pokeExplorer.searchLabel")} autocomplete="off" />
     <ul class="pe-list absolute top-full right-0 left-0 z-30 mt-1 hidden max-h-56 list-none overflow-y-auto rounded-lg border border-(--sl-color-gray-5) bg-(--sl-color-bg-nav) p-1 shadow-lg"></ul>
   </div>
 
   <div class="mt-2.5 flex flex-wrap items-center gap-1.5 text-xs">
-    <span class="text-(--sl-color-gray-3)">Try:</span>
+    <span class="text-(--sl-color-gray-3)">{t("custom.pokeExplorer.try")}</span>
     {chips.map((name) => (
       <button type="button" data-pick={name} class="cursor-pointer rounded-full border border-(--sl-color-gray-5) bg-(--sl-color-gray-6) px-2.5 py-0.5 font-mono text-xs text-(--sl-color-gray-2) transition hover:border-(--sl-color-accent) hover:text-(--sl-color-white)">{name}</button>
     ))}
@@ -31,6 +43,7 @@ const { loader, chips, defaultSpecies } = Astro.props;
 </poke-explorer>
 
 <script>
+  type Strings = Record<"defaultVariety" | "at" | "evolve" | "loading" | "hint" | "notFound", string>;
   const API = "https://pokeapi.co/api/v2";
   const SPRITE = "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon";
   const get = (url: string) => fetch(url).then((r) => { if (!r.ok) throw new Error(`${r.status}`); return r.json(); });
@@ -49,7 +62,7 @@ const { loader, chips, defaultSpecies } = Astro.props;
     return s[0] || expr;
   };
 
-  const evoLabel = (details: any[] = []) => {
+  const evoLabel = (details: any[], strings: Strings) => {
     const fmt = (d: any) => {
       const conds: string[] = [];
       for (const [k, v] of Object.entries(d)) {
@@ -61,20 +74,20 @@ const { loader, chips, defaultSpecies } = Astro.props;
         } else if (k === "relative_physical_stats") conds.push(REL_STATS[String(v)] ?? `${v}`);
         else if (k === "gender") conds.push(v === 1 ? "♀" : v === 2 ? "♂" : `${v}`);
         else if (k === "min_level") conds.push(`lv ${v}`);
-        else if (k === "location") conds.push(`at ${(v as any).name}`);
+        else if (k === "location") conds.push(`${strings.at} ${(v as any).name}`);
         else if (k === "time_of_day") conds.push(`(${v})`);
         else if (v === true) conds.push(k.replace(/_/g, " "));
         else if (typeof v === "object" && "name" in (v as any)) conds.push((v as any).name);
         else conds.push(`${k.replace(/_/g, " ")}: ${v}`);
       }
-      return conds.join(" ") || d.trigger?.name || "evolve";
+      return conds.join(" ") || d.trigger?.name || strings.evolve;
     };
     const parts = [...new Set(details.map(fmt))];
-    return parts.length > 2 ? `${parts[0]} / +${parts.length - 1}` : parts.join(" / ") || "evolve";
+    return parts.length > 2 ? `${parts[0]} / +${parts.length - 1}` : parts.join(" / ") || strings.evolve;
   };
 
-  const loaders: Record<string, (name: string) => Promise<{ layers: any[][]; edges: any[] }>> = {
-    async pokemon(name) {
+  const loaders: Record<string, (name: string, strings: Strings) => Promise<{ layers: any[][]; edges: any[] }>> = {
+    async pokemon(name, strings) {
       const s = await get(`${API}/pokemon-species/${encodeURIComponent(name)}`);
       const vars = s.varieties || [];
       const pokes = await Promise.all(vars.map((v: any) => get(v.pokemon.url)));
@@ -86,7 +99,7 @@ const { loader, chips, defaultSpecies } = Astro.props;
 
       const pNodes = pokes.map((p, i) => {
         const pId = `p-${p.id}`;
-        edges.push({ from: sNode.id, to: pId, label: vars[i].is_default ? "varieties[] (default)" : "varieties[]" });
+        edges.push({ from: sNode.id, to: pId, label: vars[i].is_default ? `varieties[] (${strings.defaultVariety})` : "varieties[]" });
         (p.forms || []).forEach((f: any) => formJobs.push({ pId, url: f.url }));
         return { id: pId, label: p.name, sublabel: `/pokemon/${p.id}`, href: `${API}/pokemon/${p.id}/`, icon: p.sprites?.front_default, variant: vars[i].is_default ? "accent" : "default" };
       });
@@ -99,7 +112,7 @@ const { loader, chips, defaultSpecies } = Astro.props;
       return { layers: fNodes.length ? [[sNode], pNodes, fNodes] : [[sNode], pNodes], edges };
     },
 
-    async evolution(name) {
+    async evolution(name, strings) {
       const s = await get(`${API}/pokemon-species/${encodeURIComponent(name)}`);
       const evo = await get(s.evolution_chain.url);
       const layers: any[][] = [];
@@ -136,19 +149,21 @@ const { loader, chips, defaultSpecies } = Astro.props;
 
       walk(evo.chain, 0);
       await Promise.all(formJobs);
-      const edges = [...edgeMap.values()].map((e) => ({ from: e.from, to: e.to, label: evoLabel(e.details) }));
+      const edges = [...edgeMap.values()].map((e) => ({ from: e.from, to: e.to, label: evoLabel(e.details, strings) }));
       return { layers, edges };
     },
   };
 
   class PokeExplorer extends HTMLElement {
     private names: string[] | null = null;
+    private strings!: Strings;
     private input!: HTMLInputElement;
     private list!: HTMLUListElement;
     private status!: HTMLElement;
     private graph!: HTMLElement & { setGraph: (l: any[], e: any[], g?: number) => void };
 
     connectedCallback() {
+      this.strings = JSON.parse(this.dataset.strings!);
       this.input = this.querySelector(".pe-in")!;
       this.list = this.querySelector(".pe-list")!;
       this.status = this.querySelector(".pe-status")!;
@@ -187,13 +202,13 @@ const { loader, chips, defaultSpecies } = Astro.props;
     }
 
     private async load(name: string) {
-      this.status.textContent = `Loading ${name}...`;
+      this.status.textContent = this.strings.loading.replace("{name}", name);
       try {
-        const { layers, edges } = await loaders[this.dataset.loader!](name);
+        const { layers, edges } = await loaders[this.dataset.loader!](name, this.strings);
         this.graph.setGraph(layers, edges);
-        this.status.textContent = "Click any node to open its API JSON";
+        this.status.textContent = this.strings.hint;
       } catch {
-        this.status.textContent = `"${name}" not found`;
+        this.status.textContent = this.strings.notFound.replace("{name}", name);
       }
     }
   }

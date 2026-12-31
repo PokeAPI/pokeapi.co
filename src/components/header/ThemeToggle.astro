@@ -1,5 +1,13 @@
 <pokemon-theme-toggle>
-  <button type="button" class="pokemon-theme-toggle" role="switch" aria-checked="false" aria-label="Dark mode">
+  <button
+    type="button"
+    class="pokemon-theme-toggle"
+    role="switch"
+    aria-checked="false"
+    aria-label={Astro.locals.t("custom.theme.label")}
+    data-dark-title={Astro.locals.t("custom.theme.darkTitle")}
+    data-light-title={Astro.locals.t("custom.theme.lightTitle")}
+  >
     <img
       class="theme-solrock"
       src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/dream-world/338.svg"
@@ -94,7 +102,10 @@
     private sync = () => {
       const dark = document.documentElement.dataset.theme === "dark";
       this.button?.setAttribute("aria-checked", String(dark));
-      this.button?.setAttribute("title", dark ? "Switch to light mode" : "Switch to dark mode");
+      this.button?.setAttribute(
+        "title",
+        dark ? (this.button.dataset.darkTitle ?? "") : (this.button.dataset.lightTitle ?? "")
+      );
     };
     private toggle = () => {
       const theme = document.documentElement.dataset.theme === "dark" ? "light" : "dark";

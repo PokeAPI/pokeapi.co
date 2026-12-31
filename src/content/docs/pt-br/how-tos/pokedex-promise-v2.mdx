@@ -1,0 +1,291 @@
+---
+title: Guia do pokedex-promise-v2
+description: Aprenda a consultar dados de Pokémon em Node.js com o cliente pokedex-promise-v2.
+sidebar:
+  order: 3
+publishDate: 2026-07-18
+keywords: [client, pokedex-promise-v2, node.js, javascript, caching]
+authors:
+  - https://github.com/Naramsim
+  - https://github.com/FallenDeity
+---
+
+import "../../../../components/markdown/guides.css";
+import {Steps, Tabs, TabItem, Aside, Card, CardGrid, LinkCard, Badge} from "@astrojs/starlight/components";
+
+O [pokedex-promise-v2](https://github.com/PokeAPI/pokedex-promise-v2) é um cliente leve e popular da PokéAPI para Node.js. Ele oferece cache em memória, fallbacks automáticos para rate limit e suporte a Promises, async/await e callbacks.
+
+Neste guia, você vai instalar o pacote, configurar o cliente e consultar dados de Pokémon.
+
+---
+
+## Primeiros passos
+
+Siga estas etapas para integrar o `pokedex-promise-v2` à sua aplicação Node.js:
+
+<Steps>
+
+1. **Instale o pacote**
+   Use o gerenciador de pacotes de sua preferência para adicionar o `pokedex-promise-v2` ao projeto:
+
+   <Tabs>
+     <TabItem label="npm">
+       ```sh title="Terminal"
+       npm install pokedex-promise-v2
+       ```
+     </TabItem>
+     <TabItem label="yarn">
+       ```sh title="Terminal"
+       yarn add pokedex-promise-v2
+       ```
+     </TabItem>
+     <TabItem label="pnpm">
+       ```sh title="Terminal"
+       pnpm i pokedex-promise-v2
+       ```
+     </TabItem>
+   </Tabs>
+
+2. **Configure o projeto para usar ESM**
+   Desde a versão `4.0.0`, o `pokedex-promise-v2` usa exclusivamente **ES Modules (ESM)** <Badge text="Obrigatório" variant="danger" />.
+
+   :::caution[Requisito para usar ESM]
+   Configure o projeto para aceitar ES Modules. Confira se o arquivo `package.json` contém:
+
+   ```json title="package.json" ins={3}
+   {
+     "name": "my-pokemon-app",
+     "type": "module"
+   }
+   ```
+
+   Caso contrário, o Node.js retornará um erro de sintaxe ao usar `import`.
+   :::
+
+3. **Inicialize o cliente**
+   Importe o pacote e crie uma instância de `Pokedex`.
+
+   ```js title="app.js"
+   import Pokedex from 'pokedex-promise-v2';
+   const P = new Pokedex();
+   ```
+
+4. **Faça sua primeira consulta**
+   Consulte um Pokémon pelo nome ou ID.
+
+   ```js title="app.js" {3}
+   import Pokedex from 'pokedex-promise-v2';
+
+   const P = new Pokedex();
+   const pikachu = await P.getPokemonByName("pikachu");
+
+   console.log(`Pokedex ID: ${pikachu.id}`);
+   console.log(`Base Experience: ${pikachu.base_experience}`);
+   console.log(`Primary Type: ${pikachu.types[0].type.name}`);
+   ```
+
+   Execute o arquivo com o Node.js:
+
+   ```text frame="none" showLineNumbers=false
+   Pokedex ID: 25
+   Base Experience: 112
+   Primary Type: electric
+   ```
+
+</Steps>
+
+---
+
+## Formas de consulta
+
+O `pokedex-promise-v2` permite consultar endpoints com async/await, Promises ou callbacks tradicionais. Uma única chamada pode retornar um registro ou um array de registros.
+
+### 1. Principais métodos de consulta
+
+- **`getPokemonByName(nameOrId)`**: retorna os dados completos do Pokémon (atributos, habilidades, tipos e sprites) pelo nome (por exemplo, `'pikachu'`) ou pelo ID numérico (por exemplo, `25`).
+- **`getPokemonSpeciesByName(nameOrId)`**: retorna dados da espécie, como descrições da Pokédex, URLs das linhas evolutivas, nomes em vários idiomas e informações sobre a geração.
+
+### 2. Padrões de implementação
+
+<Tabs>
+  <TabItem label="Async / Await">
+    ```js title="async-await.js" {4-7}
+    import Pokedex from 'pokedex-promise-v2';
+    const P = new Pokedex();
+
+    try {
+      const species = await P.getPokemonSpeciesByName("golduck");
+      const frenchName = species.names.find(n => n.language.name === 'fr').name;
+      console.log(`French name of Golduck: ${frenchName}`);
+    } catch (error) {
+      console.error("Failed to fetch Pokémon species data:", error);
+    }
+    ```
+
+    ```text frame="none" showLineNumbers=false
+    French name of Golduck: Akwakwak
+    ```
+
+  </TabItem>
+  <TabItem label="Promises">
+    ```js title="promises.js" {4-10}
+    import Pokedex from 'pokedex-promise-v2';
+    const P = new Pokedex();
+
+    // Passar um array consulta vários registros ao mesmo tempo
+    P.getPokemonByName(['eevee', 'ditto'])
+      .then((results) => {
+        results.forEach((poke) => {
+          console.log(`${poke.name} (ID: ${poke.id}) - Weight: ${poke.weight}`);
+        });
+      })
+      .catch((error) => {
+        console.error('Error fetching Pokémon:', error);
+      });
+    ```
+
+    ```text frame="none" showLineNumbers=false
+    eevee (ID: 133) - Weight: 65
+    ditto (ID: 132) - Weight: 40
+    ```
+
+  </TabItem>
+  <TabItem label="Callbacks">
+    ```js title="callbacks.js" {4-10}
+    import Pokedex from 'pokedex-promise-v2';
+    const P = new Pokedex();
+
+    // Você pode passar um ID inteiro ou um nome, seguido de um callback (response, error)
+    P.getPokemonByName(34, (response, error) => {
+      if (!error) {
+        console.log(`Pokémon Name: ${response.name} (Height: ${response.height})`);
+      } else {
+        console.error(error);
+      }
+    });
+    ```
+
+    ```text frame="none" showLineNumbers=false
+    Pokémon Name: nidoking (Height: 14)
+    ```
+
+  </TabItem>
+</Tabs>
+
+### 3. Paginação e listas de recursos
+
+Os métodos de listagem de recursos (como `getPokemonsList`, `getBerriesList` e `getItemsList`) aceitam um objeto com opções de paginação, como `limit` e `offset`:
+
+```javascript title="pagination.js"
+import Pokedex from 'pokedex-promise-v2';
+const P = new Pokedex();
+
+const interval = {
+  limit: 5,   // Quantidade de itens a consultar
+  offset: 33, // Índice inicial (começa em 0)
+};
+
+const pokemonList = await P.getPokemonsList(interval);
+console.log(`Total Pokemon: ${pokemonList.count}`);
+console.log(`Results:`);
+pokemonList.results.forEach((pokemon) => {
+  console.log(`  - ${pokemon.name} (${pokemon.url})`);
+});
+```
+
+```text frame="none" showLineNumbers=false
+Total Pokemon: 1302
+Results:
+  - nidoking (https://pokeapi.co/api/v2/pokemon/34/)
+  - clefairy (https://pokeapi.co/api/v2/pokemon/35/)
+  - clefable (https://pokeapi.co/api/v2/pokemon/36/)
+  - vulpix (https://pokeapi.co/api/v2/pokemon/37/)
+  - ninetales (https://pokeapi.co/api/v2/pokemon/38/)
+```
+
+:::warning[Sempre informe limit e offset]
+Por padrão, se você consultar uma lista sem passar opções de paginação, o `pokedex-promise-v2` tentará buscar **todos os itens** do banco de dados e armazená-los no cache em memória da aplicação. Ao consultar coleções grandes, sempre informe `{ limit, offset }` explicitamente!
+:::
+
+---
+
+## Suporte a TypeScript
+
+O `pokedex-promise-v2` já inclui definições de tipos para TypeScript. Não é preciso instalar um pacote `@types/*` separado.
+
+No TypeScript, os retornos dos métodos seguem os tipos definidos nos schemas oficiais da PokéAPI:
+
+```typescript title="example.ts"
+import Pokedex from 'pokedex-promise-v2';
+
+const P = new Pokedex();
+
+// Os valores de retorno têm tipagem completa
+const pokemon = await P.getPokemonByName('pikachu');
+console.log(pokemon.name);  // string
+console.log(pokemon.weight); // number
+
+// Acesse tipos de retorno específicos usando os tipos utilitários do TypeScript
+type PokemonData = Awaited<ReturnType<Pokedex['getPokemonByName']>>;
+
+function logPokemonAbilities(data: PokemonData) {
+  for (const item of data.abilities) {
+    console.log(`Ability: ${item.ability.name} (Hidden: ${item.is_hidden})`);
+  }
+}
+
+logPokemonAbilities(pokemon);
+```
+
+```text frame="none" showLineNumbers=false
+pikachu (Weight: 60)
+Ability: static (Hidden: false)
+Ability: lightning-rod (Hidden: true)
+```
+
+:::note[Configuração de ESM no TypeScript]
+No arquivo `tsconfig.json`, use `"moduleResolution": "NodeNext"` (ou `"Bundler"`) para garantir a compatibilidade com as exportações do pacote em ES Modules.
+:::
+
+---
+
+## Configurações avançadas
+
+Por padrão, o cliente usa o endpoint público da API (`https://pokeapi.co/api/v2/`), aguarda até 20 segundos pela resposta e armazena as respostas em cache na memória por **11 dias**.
+
+Para personalizar esse comportamento, passe um objeto de configuração ao construtor:
+
+```javascript title="config.js" {4-8}
+import Pokedex from 'pokedex-promise-v2';
+
+const customOptions = {
+  protocol: 'https',
+  hostName: 'pokeapi.co',
+  versionPath: '/api/v2/',
+  cacheLimit: 5 * 60 * 1000, // Cache por 5 minutos (em milissegundos)
+  timeout: 5000              // Tempo limite de 5 segundos (em milissegundos)
+};
+
+const P = new Pokedex(customOptions);
+```
+
+:::tip[Endpoints personalizados]
+Se você executar uma instância local da PokéAPI ou um proxy de cache em localhost, defina `hostName` como `'localhost:8000'` (ou use a porta local correspondente) para direcionar todas as chamadas do cliente para esse endereço.
+:::
+
+---
+
+## Próximos passos
+
+<CardGrid>
+  <LinkCard
+    title="pokedex-promise-v2 no GitHub"
+    description="Consulte a lista completa de métodos disponíveis no repositório oficial."
+    href="https://github.com/PokeAPI/pokedex-promise-v2"
+  />
+  <LinkCard
+    title="Voltar à página inicial da PokéAPI"
+    description="Acesse a página principal da documentação da PokéAPI."
+    href="../../"
+  />
+</CardGrid>

@@ -1,0 +1,228 @@
+---
+title: Espécies, variantes e formas
+description: Como pokemon-species, pokemon e pokemon-form se relacionam na PokéAPI v2, quais são as exceções mais comuns e por que o schema tem essa estrutura.
+publishDate: 2026-12-03
+keywords: [pokemon, species, forms, varieties]
+sidebar:
+  order: 3
+authors:
+  - https://github.com/Naramsim
+---
+
+import "../../../../components/markdown/guides.css";
+import {CardGrid, LinkCard} from "@astrojs/starlight/components";
+import FlowGraph from "../../../../components/markdown/FlowGraph.astro";
+
+export const POKEMON_SPRITES = "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/";
+
+A PokéAPI v2 distribui os dados dos Pokémon entre três recursos:
+
+1. **[`pokemon-species`](../../../pt-br/v2/openapi/operations/pokemon_species_retrieve/)** (`/api/v2/pokemon-species/{id or name}/`)
+2. **[`pokemon`](../../../pt-br/v2/openapi/operations/pokemon_retrieve/)** (`/api/v2/pokemon/{id or name}/`)
+3. **[`pokemon-form`](../../../pt-br/v2/openapi/operations/pokemon_form_retrieve/)** (`/api/v2/pokemon-form/{id or name}/`)
+
+Essa divisão em três níveis evita duplicar grandes volumes de dados de batalha entre formas puramente visuais e permite representar formas com características de batalha distintas.
+
+---
+
+## 1. O modelo de três níveis
+
+Os dados vão da **história e identidade da espécie** às **mecânicas de batalha** e, por fim, à **aparência**:
+
+<FlowGraph
+  layerGap={116}
+  layers={[
+    [
+      {
+        id: "species",
+        label: "pokemon-species",
+        sublabel: "Pokédex Nacional e história",
+        variant: "accent",
+        bullets: ["evolution_chain, flavor_text_entries", "egg_groups, capture_rate", "is_legendary, is_mythical"],
+      },
+    ],
+    [
+      {
+        id: "poke-default",
+        label: "pokemon (Padrão)",
+        sublabel: "Mecânicas de batalha",
+        bullets: ["stats, types, abilities", "moves, height, weight"],
+      },
+      {
+        id: "poke-alt",
+        label: "pokemon (Alternativo)",
+        sublabel: "Formas Mega, regionais e por atributos",
+        bullets: ["atributos, tipos ou golpes distintos"],
+      },
+    ],
+    [
+      {
+        id: "form-default",
+        label: "pokemon-form (Padrão)",
+        sublabel: "is_default: true",
+      },
+      {
+        id: "form-cosmetic",
+        label: "pokemon-form (Visual)",
+        sublabel: "ex.: vivillon-polar",
+      },
+      {
+        id: "form-special",
+        label: "pokemon-form (Especial)",
+        sublabel: "is_mega, is_battle_only",
+      },
+    ],
+  ]}
+  edges={[
+    {from: "species", to: "poke-default", label: "varieties[] (is_default: true)", labelPos: 0.5},
+    {from: "species", to: "poke-alt", label: "varieties[] (is_default: false)", labelPos: 0.5},
+    {from: "poke-default", to: "form-default", label: "forms[]", labelPos: 0.5},
+    {from: "poke-default", to: "form-cosmetic", label: "forms[]", labelPos: 0.5},
+    {from: "poke-alt", to: "form-special", label: "forms[]", labelPos: 0.5},
+  ]}
+/>
+
+### 1.1 Função de cada recurso
+
+| Recurso                                                                             | Finalidade                                                    | Dados armazenados                                                                                                           |
+| :---------------------------------------------------------------------------------- | :------------------------------------------------------------ | :-------------------------------------------------------------------------------------------------------------------------- |
+| [`pokemon-species`](../../../pt-br/v2/openapi/operations/pokemon_species_retrieve/) | Identidade da espécie (uma por entrada na Pokédex Nacional).  | Descrições, `evolution_chain`, proporção entre os sexos, Grupos de Ovos, taxa de captura, nomes localizados e `varieties[]`. |
+| [`pokemon`](../../../pt-br/v2/openapi/operations/pokemon_retrieve/)                 | Entidades com **mecânicas de batalha** distintas (variantes). | Atributos básicos, tipos, habilidades, golpes que podem aprender, experiência base, altura, peso e `forms[]`.           |
+| [`pokemon-form`](../../../pt-br/v2/openapi/operations/pokemon_form_retrieve/)       | Variações **visuais** (formas).                               | Sprites, nomes localizados das formas, `form_name` e indicadores (`is_default`, `is_mega`, `is_battle_only`).               |
+
+### 1.2 Por que dois níveis seriam insuficientes?
+
+Se juntássemos `pokemon` e `pokemon-form`, cada forma puramente visual repetiria todos os dados de batalha (atributos, habilidades e mais de 100 entradas de golpes). Como explica a [issue #401](https://github.com/PokeAPI/pokeapi/issues/401), **Vivillon** (`pokemon-species/666`) tem **uma variante no recurso `pokemon`** com **20 formas visuais em `pokemon-form`**. Já **Wormadam** (`pokemon-species/413`) tem **três variantes no recurso `pokemon`** (`wormadam-plant`, `wormadam-sandy`, `wormadam-trash`), pois seus atributos, tipos e golpes variam conforme o manto. Unown compartilha um único `pokemon` entre 28 formas e Alcremie, entre 63 combinações:
+
+<FlowGraph
+  layerGap={112}
+  layers={[
+    [
+      {
+        id: "vivillon",
+        label: "vivillon",
+        sublabel: "pokemon (atributos em comum)",
+        icon: `${POKEMON_SPRITES}666.png`,
+        variant: "accent",
+      },
+    ],
+    [
+      {id: "meadow", label: "vivillon-meadow", sublabel: "pokemon-form", icon: `${POKEMON_SPRITES}666.png`},
+      {id: "polar", label: "vivillon-polar", sublabel: "pokemon-form", icon: `${POKEMON_SPRITES}666-polar.png`},
+      {id: "elegant", label: "vivillon-elegant", sublabel: "pokemon-form", icon: `${POKEMON_SPRITES}666-elegant.png`},
+      {id: "sun", label: "vivillon-sun", sublabel: "pokemon-form", icon: `${POKEMON_SPRITES}666-sun.png`},
+    ],
+  ]}
+  edges={[
+    {from: "vivillon", to: "meadow", label: "forms[]"},
+    {from: "vivillon", to: "polar", label: "forms[]"},
+    {from: "vivillon", to: "elegant", label: "forms[]"},
+    {from: "vivillon", to: "sun", label: "forms[]"},
+  ]}
+/>
+
+:::note[Diferenças entre os sexos]
+Diferenças apenas visuais entre os sexos (como em Venusaur e Pikachu) não geram entradas de `pokemon-form`. Nesse caso, `pokemon-species.has_gender_differences` vale `true` e os sprites das fêmeas ficam em `pokemon.sprites.front_female`. Espécies com atributos ou golpes distintos conforme o sexo (como Meowstic e Indeedee) usam variantes de `pokemon` separadas.
+:::
+
+---
+
+## 2. Exceções comuns
+
+Em teoria, **mudanças na mecânica** geram uma nova variante de `pokemon` e **mudanças apenas visuais** geram uma nova entrada de `pokemon-form`. Na prática, as mecânicas dos jogos criam algumas dificuldades recorrentes (veja a [issue #401](https://github.com/PokeAPI/pokeapi/issues/401)).
+
+### 2.1 Formas híbridas (Minior e Pikachu)
+
+Alguns Pokémon combinam diferenças visuais e mecânicas:
+
+- **Minior** tem dois conjuntos de atributos (_Meteor_ e _Core_) e sete cores.
+- **Pikachu** tem formas com bonés e fantasias. Algumas fantasias também restringem a evolução ou concedem golpes exclusivos.
+- **Castform**, **Arceus** e **Silvally** mudam de tipo em batalha por meio de habilidades ou itens equipados.
+
+### 2.2 Sufixos no identificador padrão (Deoxys e Giratina)
+
+Em espécies com uma única forma, `/pokemon-species/bulbasaur` corresponde diretamente a `/pokemon/bulbasaur`. Em espécies com várias variantes, o identificador padrão de `pokemon` costuma incluir um sufixo de forma. Consultas diretas a `/pokemon/${speciesName}` podem falhar se você não verificar `varieties[].is_default === true`:
+
+- `deoxys` &rarr; `deoxys-normal`
+- `giratina` &rarr; `giratina-altered`
+- `keldeo` &rarr; `keldeo-ordinary`
+- `meloetta` &rarr; `meloetta-aria`
+
+<FlowGraph
+  layerGap={116}
+  layers={[
+    [
+      {
+        id: "deoxys",
+        label: "deoxys",
+        sublabel: "pokemon-species",
+        icon: `${POKEMON_SPRITES}386.png`,
+        variant: "accent",
+      },
+    ],
+    [
+      {id: "normal", label: "deoxys-normal", sublabel: "pokemon (padrão)", icon: `${POKEMON_SPRITES}386.png`},
+      {id: "attack", label: "deoxys-attack", sublabel: "pokemon", icon: `${POKEMON_SPRITES}10001.png`},
+      {id: "defense", label: "deoxys-defense", sublabel: "pokemon", icon: `${POKEMON_SPRITES}10002.png`},
+      {id: "speed", label: "deoxys-speed", sublabel: "pokemon", icon: `${POKEMON_SPRITES}10003.png`},
+    ],
+  ]}
+  edges={[
+    {from: "deoxys", to: "normal", label: "is_default: true"},
+    {from: "deoxys", to: "attack", label: "is_default: false"},
+    {from: "deoxys", to: "defense", label: "is_default: false"},
+    {from: "deoxys", to: "speed", label: "is_default: false"},
+  ]}
+/>
+
+### 2.3 Custo das consultas adicionais
+
+Cerca de 85% a 90% dos Pokémon têm uma variante e uma forma. Mesmo assim, para montar um perfil completo (texto da Pokédex, linha evolutiva, atributos e indicadores de forma), é preciso consultar os três endpoints.
+
+### 2.4 Metadados da espécie nas variantes regionais
+
+Como `evolution_chain` e `flavor_text_entries` ficam em `pokemon-species`, as variantes de Alola, Galar, Hisui e Paldea compartilham o registro da espécie. Mesmo quando uma forma regional tem entradas próprias na Pokédex ou evolui para outra espécie (como Wooper de Paldea, que evolui para Clodsire em vez de Quagsire), consulte `evolution_details` para identificar a evolução correta. A variante em `pokemon` não traz essa informação (veja a [issue #1037](https://github.com/PokeAPI/pokeapi/issues/1037)).
+
+:::caution[Detalhes do schema]
+O recurso `pokemon-form` tem um array `types` próprio para **Arceus** e **Silvally**. Os itens que eles carregam alteram apenas o tipo, mantendo os mesmos atributos e golpes disponíveis ([issue #1685](https://github.com/PokeAPI/pokeapi/issues/1685)).
+:::
+
+---
+
+## 3. Por que essa estrutura?
+
+1. **Schema relacional herdado do `veekun`**: o banco da PokéAPI v2 segue as tabelas originais de `veekun/pokedex`, criadas para as gerações I a V, antes das Megaevoluções, formas regionais e Gigantamax.
+2. **Variação nas mecânicas dos jogos**: novas gerações introduzem exceções difíceis de classificar, como formas exclusivas de batalha, mudanças de tipo por item e golpes exclusivos de fantasias.
+3. **Processamento de dados CSV**: tabelas CSV interligadas armazenam os dados de todas as gerações. Alterar as principais chaves estrangeiras exigiria migrar milhares de linhas.
+4. **Compatibilidade com versões anteriores**: simplificar a hierarquia ou renomear endpoints de `/api/v2` quebraria aplicativos, bots e tutoriais existentes, a menos que mantivéssemos uma versão `/api/v3` em paralelo (veja a [issue #1086](https://github.com/PokeAPI/pokeapi/issues/1086)).
+
+---
+
+## 4. Explorador interativo
+
+Pesquise uma espécie para ver como `pokemon-species`, `pokemon` e `pokemon-form` se relacionam na API em tempo real:
+
+import PokeExplorer from "../../../../components/markdown/PokeExplorer.astro";
+
+<PokeExplorer
+  loader="pokemon"
+  defaultSpecies="deoxys"
+  chips={["deoxys", "floette", "meowth", "rotom", "burmy", "arceus"]}
+/>
+
+---
+
+## Próximos passos
+
+<CardGrid>
+  <LinkCard
+    title="Referência da API de Pokémon"
+    description="Consulte a especificação OpenAPI de pokemon, pokemon-species e pokemon-form."
+    href={`${import.meta.env.BASE_URL}pt-br/v2/openapi/operations/pokemon_retrieve/`}
+  />
+  <LinkCard
+    title="Linhas evolutivas"
+    description="Entenda como as linhas evolutivas conectam espécies e formas."
+    href={`${import.meta.env.BASE_URL}pt-br/how-tos/evolution-chains/`}
+  />
+</CardGrid>

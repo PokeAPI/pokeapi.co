@@ -13,6 +13,7 @@ interface Props {
 }
 
 const {endpoint, exampleRequest, exampleResponse, randomPokemon = false} = Astro.props;
+const t = Astro.locals.t;
 const randomPokemonMax = randomPokemon
   ? (await getExampleResponse("https://pokeapi.co/api/v2/pokemon-species/?limit=1")).count
   : undefined;
@@ -92,6 +93,20 @@ const endpoints = [
   },
 ];
 
+const groupKeys: Record<string, keyof StarlightApp.I18n> = {
+  Berries: "custom.explorer.group.berries",
+  Contests: "custom.explorer.group.contests",
+  Encounters: "custom.explorer.group.encounters",
+  Evolution: "custom.explorer.group.evolution",
+  Games: "custom.explorer.group.games",
+  Items: "custom.explorer.group.items",
+  Locations: "custom.explorer.group.locations",
+  Machines: "custom.explorer.group.machines",
+  Utility: "custom.explorer.group.utility",
+  Moves: "custom.explorer.group.moves",
+  Pokémon: "custom.explorer.group.pokemon",
+};
+
 import "./api-explorer.css";
 ---
 
@@ -102,20 +117,27 @@ import "./api-explorer.css";
   data-endpoint={endpoint || "pokemon"}
   data-param={defaultParam}
   data-random-pokemon-max={randomPokemonMax}
+  data-fold-label={t("custom.explorer.foldLine")}
+  data-unfold-label={t("custom.explorer.unfoldLine")}
+  data-timeout-message={t("custom.explorer.timeout")}
+  data-network-error={t("custom.explorer.networkError")}
+  data-copy-json={t("custom.explorer.copyJson")}
+  data-copy-copied={t("custom.explorer.copied")}
+  data-copy-failed={t("custom.explorer.copyFailed")}
 >
   <div class="api-explorer-root not-content">
     {
       !endpoint && (
         <h2 id="try-it-now" class="mb-10 text-center" style="margin-top:0!important">
-          Try it now!
+          {t("custom.explorer.tryIt")}
         </h2>
       )
     }
 
     {
       !endpoint && (
-        <Aside type="tip" title="Need a hint?">
-          Try
+        <Aside type="tip" title={t("custom.explorer.hintTitle")}>
+          {t("custom.explorer.try")}{" "}
           <a class="input-hints cursor-pointer" href="#try-it-now" data-endpoint="pokemon" data-param="ditto">
             <code>pokemon/ditto</code>
           </a>
@@ -136,7 +158,7 @@ import "./api-explorer.css";
           <a class="input-hints cursor-pointer" href="#try-it-now" data-endpoint="ability" data-param="battle-armor">
             <code>ability/battle-armor</code>
           </a>
-          , or
+          , {t("custom.explorer.or")}{" "}
           <a
             class="input-hints cursor-pointer"
             href="#try-it-now"
@@ -150,7 +172,9 @@ import "./api-explorer.css";
             <br />
             <br />
           </>
-          Read the <a href="./v2/">V2 documentation</a> to learn about all the available resources.
+          {t("custom.explorer.docsBefore")}
+          <a href="./v2/">{t("custom.explorer.docsLink")}</a>
+          {t("custom.explorer.docsAfter")}
         </Aside>
       )
     }
@@ -160,11 +184,11 @@ import "./api-explorer.css";
     <div
       class="explorer-request-bar relative flex h-12 items-stretch overflow-hidden rounded-[10px] border-[1.5px] border-(--sl-color-gray-5) shadow-[0_2px_10px_rgba(0,0,0,0.18)] transition-[border-color,box-shadow] duration-200 ease-out focus-within:border-(--sl-color-accent) focus-within:shadow-[0_2px_12px_rgba(0,0,0,0.2)] focus-within:ring-[3px] focus-within:ring-[rgba(59,130,246,0.18)]"
       role="group"
-      aria-label="API request builder"
+      aria-label={t("custom.explorer.requestBuilder")}
     >
       <span
         class="explorer-base-url flex shrink-0 items-center border-r-[1.5px] border-(--sl-color-gray-5) bg-(--sl-color-gray-6) pr-2.5 pl-3.5 font-mono text-[0.76rem] font-semibold whitespace-nowrap text-(--sl-color-accent-high) select-none max-[600px]:pr-2 max-[600px]:pl-2.5"
-        aria-label="Base URL"
+        aria-label={t("custom.explorer.baseUrl")}
       >
         <span class="explorer-base-url-full inline max-[600px]:hidden">https://pokeapi.co/api/v2/</span>
         <span class="explorer-base-url-short hidden max-[600px]:inline">/v2/</span>
@@ -181,7 +205,7 @@ import "./api-explorer.css";
               class="explorer-select-trigger relative flex max-w-60 min-w-35 cursor-pointer items-center gap-1.5 overflow-hidden border-none bg-(--sl-color-black) pr-7 pl-3 text-left font-mono text-[0.82rem] font-medium text-ellipsis whitespace-nowrap text-(--sl-color-white) transition-colors duration-150 ease-in-out outline-none max-[600px]:max-w-24 max-[600px]:min-w-0 max-[400px]:max-w-20"
               aria-haspopup="listbox"
               aria-expanded="false"
-              aria-label="Select endpoint"
+              aria-label={t("custom.explorer.selectEndpoint")}
               type="button"
             >
               <span class="explorer-select-label truncate">pokemon</span>
@@ -189,12 +213,12 @@ import "./api-explorer.css";
             <div
               class="explorer-dropdown-panel fixed z-99999 max-h-90 min-w-60 scrollbar-thin scrollbar-thumb-(--sl-color-gray-5) scrollbar-track-transparent overflow-y-auto rounded-lg border-[1.5px] border-(--sl-color-gray-5) bg-(--sl-color-gray-6) py-1 shadow-[0_12px_40px_rgba(0,0,0,0.45),0_4px_12px_rgba(0,0,0,0.3)]"
               role="listbox"
-              aria-label="API Endpoints"
+              aria-label={t("custom.explorer.endpoints")}
             >
               {endpoints.map(({group, options}) => (
                 <>
                   <span class="dropdown-group-label box-border inline-flex w-full items-center gap-1.5 border-t border-(--sl-color-gray-5) px-3 pt-2 pb-0.75 text-[0.68rem] font-bold tracking-[0.08em] text-(--sl-color-gray-3) uppercase select-none first:border-none first:pt-2">
-                    {group}
+                    {t(groupKeys[group])}
                   </span>
                   {options.map((opt) => (
                     <button
@@ -223,7 +247,7 @@ import "./api-explorer.css";
         class="explorer-param-input min-w-15 flex-1 border-none bg-(--sl-color-black) px-3 py-2.75 font-mono text-[0.85rem] text-(--sl-color-white) outline-none placeholder:text-(--sl-color-gray-3) placeholder:opacity-100 max-[600px]:min-w-12"
         type="text"
         placeholder={defaultParam}
-        aria-label="Resource name or ID"
+        aria-label={t("custom.explorer.resourceNameOrId")}
         autocomplete="off"
         spellcheck="false"
       />
@@ -231,11 +255,11 @@ import "./api-explorer.css";
       <button
         class="explorer-send-btn group relative flex shrink-0 cursor-pointer items-center justify-center gap-1.75 border-none bg-(--sl-color-accent) px-5 text-[0.85rem] font-semibold tracking-wide whitespace-nowrap text-white transition-colors duration-180 ease-in-out hover:bg-[color-mix(in_srgb,var(--sl-color-accent)_75%,#fff_25%)] disabled:cursor-not-allowed disabled:opacity-50 max-[600px]:px-3"
         type="button"
-        aria-label="Send API request"
+        aria-label={t("custom.explorer.sendRequest")}
       >
         <span class="inline-flex items-center gap-1.75 group-aria-busy:invisible">
           <Icon name="rocket" class="h-3.25 w-3.25 shrink-0" />
-          Send
+          {t("custom.explorer.send")}
         </span>
         <span class="invisible absolute text-[1.1em] opacity-60 group-aria-busy:visible" aria-hidden="true"
           >&ctdot;</span
@@ -244,7 +268,7 @@ import "./api-explorer.css";
     </div>
 
     <div class="explorer-meta-row ml-1 flex flex-wrap items-center gap-2 pt-2 text-[0.78rem] text-(--sl-color-gray-3)">
-      <span>Direct link:</span>
+      <span>{t("custom.explorer.directLink")}</span>
       <a
         class="explorer-direct-link font-mono text-[0.76rem] text-(--sl-color-accent-high) no-underline transition-colors duration-150 ease-in-out hover:text-(--sl-color-accent) hover:underline"
         target="_blank"
@@ -264,7 +288,7 @@ import "./api-explorer.css";
       <div
         class="explorer-view-tabs box-border flex h-12 flex-row items-center border-b border-(--sl-color-gray-5) bg-(--sl-color-gray-6) px-3"
         role="tablist"
-        aria-label="Response view"
+        aria-label={t("custom.explorer.responseView")}
       >
         <div
           class="explorer-tab-group inline-flex items-center rounded-lg border-[1.5px] border-(--sl-color-gray-5) bg-(--sl-color-black) p-0.75"
@@ -276,7 +300,7 @@ import "./api-explorer.css";
             type="button"
           >
             <Icon name="seti:json" class="tab-icon h-3.25 w-3.25 shrink-0" />
-            Raw
+            {t("custom.explorer.raw")}
           </button>
           <button
             class="explorer-tab-btn tab-tree inline-flex h-6 cursor-pointer items-center gap-1.5 rounded-md border-none bg-transparent px-3 py-0.75 text-[0.74rem] leading-none font-semibold tracking-wide whitespace-nowrap text-(--sl-color-gray-3) transition-all duration-150 ease-in-out hover:text-(--sl-color-white) [&.active]:bg-(--sl-color-gray-5) [&.active]:text-(--sl-color-white) [&.active]:shadow-[0_1px_2px_rgba(0,0,0,0.15)]"
@@ -285,14 +309,14 @@ import "./api-explorer.css";
             type="button"
           >
             <Icon name="list-format" class="tab-icon h-3.25 w-3.25 shrink-0" />
-            Tree
+            {t("custom.explorer.tree")}
           </button>
         </div>
 
         <div class="explorer-copy-control">
           <button
             class="explorer-copy-btn inline-flex h-7.5 w-7.5 shrink-0 cursor-pointer items-center justify-center rounded-md border-[1.5px] border-(--sl-color-gray-5) bg-transparent p-0 text-(--sl-color-gray-3) transition-colors duration-150 hover:border-(--sl-color-accent) hover:bg-(--sl-color-gray-5) hover:text-(--sl-color-white)"
-            aria-label="Copy JSON to clipboard"
+            aria-label={t("custom.explorer.copyJson")}
             aria-describedby={`${instanceId}-copy-status`}
             type="button"
           >
@@ -300,7 +324,7 @@ import "./api-explorer.css";
             <Check class="copy-success" size={16} aria-hidden="true" />
           </button>
           <span id={`${instanceId}-copy-status`} class="explorer-copy-status" role="status" aria-live="polite"
-            >Copy JSON</span
+            >{t("custom.explorer.copyJson")}</span
           >
         </div>
       </div>

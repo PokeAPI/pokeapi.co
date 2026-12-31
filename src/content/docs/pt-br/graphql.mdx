@@ -1,0 +1,54 @@
+---
+title: GraphQL
+description: Consultas GraphQL da PokéAPI e console interativo.
+keywords: [graphql, query, console]
+---
+
+## Informações
+
+O endpoint [graphql.pokeapi.co/v1beta2](https://graphql.pokeapi.co/v1beta2) é gratuito e tem limite de requisições. Esse endpoint pode sofrer mudanças no futuro. Apenas requisições POST são aceitas.
+
+Para facilitar o aprendizado e o desenvolvimento, disponibilizamos o [GraphiQL](https://github.com/graphql/graphiql) em [graphql.pokeapi.co/v1beta2/console/](https://graphql.pokeapi.co/v1beta2/console/). O console carrega o schema GraphQL da PokéAPI e permite montar consultas com o Explorer. Como as consultas GraphQL usam HTTP, você pode acessar o endpoint com a ferramenta ou biblioteca de sua preferência. Veja um exemplo com curl.
+
+```sh
+# Esta requisição com curl retorna todos os itens
+curl 'https://graphql.pokeapi.co/v1beta2' \
+  -H 'content-type: application/json' \
+  -H 'accept: */*' \
+  --compressed \
+  --data-binary @- <<'EOF'
+{
+    "query": "query getItems{item{name}}",
+    "variables": null,
+    "operationName": "getItems"
+}
+EOF
+```
+
+Veja [um exemplo em Node.js e algumas consultas GraphQL](https://github.com/PokeAPI/pokeapi/tree/master/graphql/v1beta2/examples).
+
+## v1beta2
+
+Em junho de 2025, lançamos a especificação [v1beta2](https://graphql.pokeapi.co/v1beta2). A principal mudança foi a remoção do prefixo `pokemon_v2_` de todos os tipos para simplificar as consultas GraphQL. Acesse o console GraphiQL em [graphql.pokeapi.co/v1beta2/console](https://graphql.pokeapi.co/v1beta2/console).
+
+## v1beta
+
+A especificação [v1beta](https://beta.pokeapi.co/graphql/v1beta) foi removida em novembro de 2026.
+
+## Política de uso justo
+
+A PokéAPI é gratuita, aberta a todos e muito popular. Por isso, pedimos que todos os desenvolvedores sigam nossa política de uso justo. Quem descumprir a política terá o endereço IP bloqueado permanentemente.
+
+A PokéAPI é, antes de tudo, uma ferramenta educacional. Não toleramos ataques de negação de serviço que impeçam as pessoas de aprender.
+
+### Regras
+
+- Sempre que solicitar um recurso, guarde uma cópia no cache local.
+- Trate os demais desenvolvedores da comunidade PokéAPI com cordialidade.
+- Se encontrar uma vulnerabilidade de segurança, [comunique o problema](https://github.com/PokeAPI/pokeapi/blob/master/SECURITY.md#reporting-a-vulnerability) de forma responsável.
+
+## Status da versão beta
+
+Para reduzir custos, hospedamos a API GraphQL em uma instância gratuita e2-micro do Google Cloud (GCP). A máquina mal dá conta de toda a carga do Hasura e do Postgres, e só consegue graças a alguns ajustes engenhosos.
+
+Isso afeta a experiência de uso. O limite é de 100 requisições por hora por IP. A instância reinicia todos os dias à 1h UTC e fica indisponível por dois minutos. O servidor armazena em cache todas as respostas HTTP bem-sucedidas. Manutenções e testes ocasionais também podem interromper o serviço.

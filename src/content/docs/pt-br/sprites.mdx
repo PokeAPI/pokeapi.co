@@ -1,0 +1,82 @@
+---
+title: Sprites
+description: Imagens e animações de Pokémon disponíveis na PokéAPI.
+keywords: [sprites, images, animations, items, types, ribbons, badges, icons]
+---
+
+import RemoteReadme from "../../../components/markdown/remoteMarkdown.astro";
+
+## Informações
+
+Você pode baixar gratuitamente os sprites da PokéAPI no [repositório do GitHub](https://github.com/PokeAPI/sprites). O acervo inclui imagens de Pokémon e suas formas, além de ícones de insígnias, itens, fitas e tipos.
+
+Use o [Sprites Finder](https://pokeapi.github.io/sprites/) para conferir se um recurso está disponível na API ou no repositório.
+
+Explore todos os recursos no [Sprites Browser](https://pokeapi.github.io/sprites/bulk.html) e confira quais Pokémon já têm sprites no [Sprites Audit](https://pokeapi.github.io/sprites/audit.html).
+
+Veja a seguir as ilustrações disponíveis para alguns recursos da PokéAPI.
+
+export const translations = {
+  "Special Thanks": "Agradecimentos",
+  "We would like to thank the ": "Agradecemos à ",
+  " for allowing us to use and serve their custom B&amp;W-style sprites for the Pokemon with IDs greater than 650. Check out their free and open-source Pokemon Battle Simulator at ":
+    " por permitir que usemos e disponibilizemos seus sprites personalizados no estilo de Black &amp; White para Pokémon com IDs acima de 650. Confira também o simulador de batalhas Pokémon gratuito e de código aberto, o ",
+  " for providing the front_default sprites for generation 9.":
+    " pela disponibilização dos sprites front_default da geração 9.",
+  " for providing the back_default, back_shiny and z-a mega sprites for generation 9.":
+    " pela disponibilização dos sprites back_default, back_shiny e das Megaevoluções de ZA da geração 9.",
+  "Pokémon sprites for all games from ": "Os sprites de Pokémon de todos os jogos a partir de ",
+  " onward were rendered by ": " foram renderizados por ",
+  " from original game assets.": " a partir dos recursos originais dos jogos.",
+  "Caruban, Lucidious89, and all contributors to the ":
+    "Caruban, Lucidious89 e todas as pessoas que contribuíram com o ",
+  " for the Gen 6-9 Gen 5-style animated sprites (for the full contributor breakdown, see the linked resource page).":
+    " pelos sprites animados no estilo da geração V para as gerações VI a IX (consulte a página do recurso para ver a lista completa de colaboradores).",
+  "Animated Pokemon Sprites pack/plugin": "Animated Pokemon Sprites pack/plugin",
+  "Interested in helping us complete the default Gen 5 style sprite collection? See":
+    "Quer ajudar a completar a coleção de sprites padrão no estilo da geração V? Consulte",
+  "for details on our maintenance scripts for National Dex 650+.":
+    "para saber como funcionam os scripts de manutenção para os Pokémon a partir do nº 650 da Pokédex Nacional.",
+  "This folder contains the custom shiny sprites of the official artwork. We thank":
+    "Esta pasta contém sprites Shiny personalizados baseados nas ilustrações oficiais. Agradecemos a",
+  ", and Pokétwo who are the spriters that created these custom shiny sprites.":
+    " e Pokétwo pela criação desses sprites Shiny.",
+  "This folder contains battle animation sprites designed by the":
+    "Esta pasta contém sprites de animações de batalha criados pela",
+  "Smogon community": "comunidade Smogon",
+  "This folder contains the official B&amp;W sprites on top of custom sprites designed by the":
+    "Esta pasta reúne os sprites oficiais de Black e White e sprites personalizados criados pela",
+  "The sprites with IDs greater than 650 are thus not official. You can find the source of these sprites at this":
+    "Os sprites com IDs acima de 650 não são oficiais. Confira as fontes neste",
+  "Smogon thread": "tópico do Smogon",
+  "and also at this": "e nesta",
+  "Google Sheet": "planilha do Google",
+  "We thank the spriters who contributed custom Gen 5-style sprites.":
+    "Agradecemos aos artistas que contribuíram com sprites personalizados no estilo da geração V.",
+  "Animated Battle Sprites:": "Sprites animados de batalha:",
+  "This directory hosts elemental type badges": "Esta pasta contém emblemas dos tipos elementais",
+  "and symbol icons": "e ícones de símbolos",
+  "indexed by PokéAPI Type ID (e.g.": "organizados pelo ID do tipo na PokéAPI (por exemplo,",
+  "for Electric).": "para o tipo Elétrico).",
+  Front: "Frente",
+  Back: "Costas",
+  "Front shiny": "Frente Shiny",
+  "Back shiny": "Costas Shiny",
+  female: "fêmea",
+  gray: "cinza",
+  transparent: "transparente",
+  animated: "animado",
+  varies: "variável",
+  "Menu Icon": "Ícone do menu",
+  Female: "Fêmea",
+  Static: "Estático",
+  Animated: "Animado",
+  Symbol: "Símbolo",
+};
+
+<RemoteReadme
+  translations={translations}
+  url="https://raw.githubusercontent.com/PokeAPI/sprites/refs/heads/master/README.md"
+  from="### `pokemon`"
+  to=""
+/>

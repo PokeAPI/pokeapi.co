@@ -1,0 +1,42 @@
+---
+title: Início
+description: A API RESTful de Pokémon.
+hero:
+  title: A API RESTful de Pokémon
+  tagline: "Mais de <strong style='color: var(--sl-color-hero-tagline-highlight);'>50 bilhões</strong> de chamadas à API por mês!<span style='display: block; margin-top: 0.85rem; font-size: 1.15rem; line-height: 1.6;'>Todos os dados de Pokémon de que você precisa em um só lugar, disponíveis em uma API RESTful moderna, gratuita e de código aberto.</span>"
+  actions:
+    - text: Consulte a documentação
+      link: ./v2/
+      icon: open-book
+      variant: primary
+    - text: Experimente a API
+      link: "#try-it-now"
+      icon: rocket
+      variant: secondary
+      attrs:
+        rel: me
+prev: false
+next: false
+tableOfContents: false
+---
+
+import ApiExplorer from '../../../components/explorer/ApiExplorer.astro';
+import { Card, CardGrid } from '@astrojs/starlight/components'
+
+<ApiExplorer randomPokemon />
+
+<div style={{ marginTop: '3rem' }}>
+  <CardGrid>
+    <Card title="O que é a PokéAPI?" icon="puzzle">
+      A PokéAPI é uma **API RESTful** conectada a um amplo banco de dados sobre a série principal de jogos de **Pokémon**.
+      <br/>
+      Reunimos informações sobre tudo, de Pokémon a sabores de Frutas (Berries).
+    </Card>
+
+    <Card title="Por onde começar?" icon="rocket">
+      A [documentação](./v2/) explica como usar a API. Você pode começar em poucos minutos.
+      <br/>
+      A API sempre será pública e nunca exigirá configurações complexas para você usá-la.
+    </Card>
+  </CardGrid>
+</div>

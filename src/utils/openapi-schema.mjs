@@ -14,3 +14,58 @@ export async function injectOpenAPIExamples(schema, loadExample = getExampleResp
     })
   );
 }
+
+export function translateOpenAPISchema(schema, descriptions, summaries) {
+  const translated = structuredClone(schema);
+
+  function visit(value) {
+    if (Array.isArray(value)) {
+      value.forEach(visit);
+      return;
+    }
+    if (!value || typeof value !== "object") return;
+
+    for (const [key, child] of Object.entries(value)) {
+      if (key === "example" || key === "examples") continue;
+      if (typeof child === "string" && key === "description") {
+        value[key] = descriptions[child] ?? child;
+      } else if (typeof child === "string" && key === "summary") {
+        value[key] = summaries[child] ?? child;
+      } else {
+        visit(child);
+      }
+    }
+  }
+
+  visit(translated);
+  return translated;
+}
+
+export function getMissingOpenAPITranslations(schema, descriptions, summaries) {
+  const missingDescriptions = new Set();
+  const missingSummaries = new Set();
+
+  function visit(value) {
+    if (Array.isArray(value)) {
+      value.forEach(visit);
+      return;
+    }
+    if (!value || typeof value !== "object") return;
+
+    for (const [key, child] of Object.entries(value)) {
+      if (key === "example" || key === "examples") continue;
+      if (key === "description" && typeof child === "string" && child.trim() && !descriptions[child]) {
+        missingDescriptions.add(child);
+      } else if (key === "summary" && typeof child === "string" && child.trim() && !summaries[child]) {
+        missingSummaries.add(child);
+      }
+      visit(child);
+    }
+  }
+
+  visit(schema);
+  return {
+    descriptions: [...missingDescriptions],
+    summaries: [...missingSummaries],
+  };
+}

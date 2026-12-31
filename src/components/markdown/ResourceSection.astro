@@ -5,6 +5,11 @@ import {marked} from "marked";
 import ApiExplorer from "../explorer/ApiExplorer.astro";
 import {endpointAnchor} from "../../utils/resource-anchors";
 import {getExampleResponse} from "../../utils/api-examples.mjs";
+import { getOpenAPIDictionaries } from "../../utils/openapi-dictionaries";
+
+const { t } = Astro.locals;
+const { labels, translations } = getOpenAPIDictionaries(Astro.locals.starlightRoute.locale);
+const description = (text: string) => translations?.[text] ?? text;
 const {data, playground = true} = Astro.props;
 type PrimitiveType = "string" | "integer" | "number" | "boolean" | "array" | "object";
 
@@ -64,12 +69,12 @@ const resources = await Promise.all(
     <section class="resource-section">
       <div class="resource-endpoint-title">
         <AnchorHeading level={3} id={endpointAnchor(obj)}>
-          {obj.name}
+          {labels?.[obj.name] ?? obj.name}
           <span class="font-light opacity-80"> (Endpoint)</span>
         </AnchorHeading>
       </div>
 
-      {obj.description && <p set:html={marked.parse(obj.description)} />}
+      {obj.description && <p set:html={marked.parse(description(obj.description))} />}
 
       <div>
         {obj.exampleUrl ? (
@@ -91,19 +96,19 @@ const resources = await Promise.all(
         <>
           <AnchorHeading level={4} id={model.name.trim()}>
             {model.name}
-            <span class="font-light opacity-80"> (Type)</span>
+            <span class="font-light opacity-80"> ({t("custom.resourceTable.type")})</span>
           </AnchorHeading>
           <table class="resource-table table [&_tr:hover]:bg-[unset]" role="table">
             <thead role="rowgroup">
               <tr role="row">
                 <th scope="col" role="columnheader">
-                  Name
+                  {t("custom.resourceTable.name")}
                 </th>
                 <th scope="col" role="columnheader">
-                  Description
+                  {t("custom.resourceTable.description")}
                 </th>
                 <th scope="col" role="columnheader">
-                  Type
+                  {t("custom.resourceTable.type")}
                 </th>
               </tr>
             </thead>
@@ -118,7 +123,7 @@ const resources = await Promise.all(
                       <code>{field.name}</code>
                     </strong>
                   </td>
-                  <td role="cell" class="text-xs sm:text-sm" set:html={marked.parseInline(field.description)} />
+                  <td role="cell" class="text-xs sm:text-sm" set:html={marked.parseInline(description(field.description))} />
                   <td role="cell" class="text-xs sm:text-sm">
                     {typeof field.type === "string" ? (
                       isPrimitive(field.type) ? (
@@ -144,9 +149,9 @@ const resources = await Promise.all(
                         <span class="inline-flex flex-wrap items-center gap-1.5">
                           <span class="type-badge type-badge--list">
                             <span class="type-badge-icon type-badge-icon--list" />
-                            <span>list</span>
+                            <span>{t("custom.resourceTable.list")}</span>
                           </span>
-                          <span class="text-xs text-slate-400 dark:text-slate-500">of</span>
+                          <span class="text-xs text-slate-400 dark:text-slate-500">{t("custom.resourceTable.of")}</span>
                           <div class="type-badge type-badge--object">
                             <span class="type-badge-icon type-badge-icon--object" />
                             <a
@@ -167,9 +172,9 @@ const resources = await Promise.all(
                         <span class="inline-flex flex-wrap items-center gap-1.5">
                           <span class="type-badge type-badge--list">
                             <span class="type-badge-icon type-badge-icon--list" />
-                            <span>list</span>
+                            <span>{t("custom.resourceTable.list")}</span>
                           </span>
-                          <span class="text-xs text-slate-400 dark:text-slate-500">of</span>
+                          <span class="text-xs text-slate-400 dark:text-slate-500">{t("custom.resourceTable.of")}</span>
                           {isPrimitive(field.type.of) ? (
                             <span class={`type-badge type-badge--${field.type.of}`}>
                               <span class={`type-badge-icon type-badge-icon--${field.type.of}`} />

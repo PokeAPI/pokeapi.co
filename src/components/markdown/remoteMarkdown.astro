@@ -19,6 +19,10 @@ let sliced = lines
 const repoBase = url.substring(0, url.lastIndexOf('/') + 1);
 sliced = sliced.replace(/src=["'](?!https?:\/\/|\/)([^"']+)["']/g, `src="${repoBase}$1"`);
 
+// Fix relative markdown links to point toward Github source
+const blobBase = repoBase.replace(/raw\.githubusercontent\.com\/([^/]+\/[^/]+)\//, 'github.com/$1/blob/');
+sliced = sliced.replace(/\]\((?!https?:\/\/|\/|#)([^)]+\.md)\)/g, `](${blobBase}$1)`);
+
 const htmlContent = await marked.parse(sliced);
 ---
 

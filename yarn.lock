@@ -155,10 +155,10 @@
   resolved "https://registry.yarnpkg.com/@astrojs/starlight-tailwind/-/starlight-tailwind-5.0.0.tgz#824f5703fa7cb133bcd62dc58ebcc36f8621134e"
   integrity sha512-VivF+bWg++4ma/ffr5sgHsd/ONtGdVJIKAaRZ6jmL4yqxy7bviu59MGNi5aW3nd8psP9i/aivBTrpwGxRM1XyA==
 
-"@astrojs/starlight@^0.43.1":
-  version "0.43.1"
-  resolved "https://registry.yarnpkg.com/@astrojs/starlight/-/starlight-0.43.1.tgz#dcb8e00fbbd946964aacb61422627dac54ff04b3"
-  integrity sha512-GhTK+93UNejoQThnYbEkJAlRJiOtctxOCnFtLcUMSTraT75vzS1E89xdMtKOdKcUDD2wx+taJxsfrA3UBs0QgQ==
+"@astrojs/starlight@^0.43.4":
+  version "0.43.4"
+  resolved "https://registry.yarnpkg.com/@astrojs/starlight/-/starlight-0.43.4.tgz#919164f8e166c3faf2919e07b15f9272920e4867"
+  integrity sha512-rykVQSfSuXYknY2rMJlNvFBtNEFDU8WJV1eZJC67k7MF3WmyfPc5CIj7GjW6+1J5CKQ3w+vLyStVJgWfor/ECQ==
   dependencies:
     "@astrojs/markdown-satteri" "^0.4.3"
     "@astrojs/mdx" "^8.0.3"
@@ -182,7 +182,6 @@
     pagefind "^1.5.2"
     remark-directive "^4.0.0"
     satteri "^0.10.3"
-    ultrahtml "^1.6.0"
     unified "^11.0.5"
     unist-util-visit "^5.1.0"
     vfile "^6.0.3"
@@ -3509,7 +3508,7 @@ ufo@^1.6.1, ufo@^1.6.3, ufo@^1.6.4:
   resolved "https://registry.yarnpkg.com/ufo/-/ufo-1.6.4.tgz#7a8fb875fcc6382d2c7d0b3692738b0500a92467"
   integrity sha512-JFNbkD1Svwe0KvGi8GOeLcP4kAWQ609twvCdcHxq1oSL8svv39ZuSvajcD8B+5D0eL4+s1Is2D/O6KN3qcTeRA==
 
-ultrahtml@^1.6.0, ultrahtml@^1.7.0:
+ultrahtml@^1.7.0:
   version "1.7.0"
   resolved "https://registry.yarnpkg.com/ultrahtml/-/ultrahtml-1.7.0.tgz#8e7d597e338a481ea82852a9ba5e8021c54aed10"
   integrity sha512-2xRd0VHoAQE4M+vF/DvFFB7pUV0ZxTW1TLi7lHQWnF/Sb5TPeEUV/l+hxcNnGO00ZXGnR0voCMmYRKQf+rvJ2g==

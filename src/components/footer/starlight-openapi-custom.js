@@ -244,3 +244,67 @@
     subtree: true,
   });
 })();
+
+// starlight-openapi has no translation option for its own labels, so translate them here.
+(function () {
+  "use strict";
+  if (document.documentElement.lang !== "pt-BR" || !/\/v2\/openapi(\/|$)/.test(window.location.pathname)) return;
+
+  var labels = {
+    Operations: "Operações",
+    Information: "Informações",
+    Authentication: "Autenticação",
+    Authorizations: "Autorizações",
+    Parameters: "Parâmetros",
+    "Path Parameters": "Parâmetros de caminho",
+    "Query Parameters": "Parâmetros de consulta",
+    "Header Parameters": "Parâmetros de cabeçalho",
+    "Cookie Parameters": "Parâmetros de cookie",
+    "Request Body": "Corpo da requisição",
+    Responses: "Respostas",
+    Headers: "Cabeçalhos",
+    Example: "Exemplo",
+    Examples: "Exemplos",
+    Deprecated: "Obsoleto",
+    None: "Nenhuma",
+    "Any of": "Qualquer um de",
+    "Any of:": "Qualquer um de:",
+    "One of": "Um de",
+    "One of:": "Um de:",
+    "Select code sample": "Selecionar exemplo de código",
+    "Code sample:": "Exemplo de código:",
+    "OpenAPI version:": "Versão do OpenAPI:",
+    Overview: "Visão geral",
+    "Field / Parameter": "Campo / Parâmetro",
+    Field: "Campo",
+    Type: "Tipo",
+    "Type &": "Tipo e",
+    Description: "Descrição",
+    "Media type": "Tipo de mídia",
+    "More information": "Mais informações",
+    "additional properties": "propriedades adicionais",
+  };
+
+  var walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+  var node;
+  while ((node = walker.nextNode())) {
+    if (node.parentElement.closest("pre, code, script, style")) continue;
+    var text = node.nodeValue.trim();
+    var limit = text.match(/^(.*\d) characters$/);
+    if (text === "required" && node.parentElement.closest('[class*="required"]')) {
+      node.nodeValue = node.nodeValue.replace(text, "obrigatório");
+    } else if (limit) {
+      node.nodeValue = node.nodeValue.replace(text, limit[1] + " caracteres");
+    } else if (Object.prototype.hasOwnProperty.call(labels, text)) {
+      node.nodeValue = node.nodeValue.replace(text, labels[text]);
+    } else {
+      var heading = text.match(/^Section titled [“"](.+)[”"]$|^Seção intitulada “(.+)”$/);
+      var title = heading && (heading[1] || heading[2]);
+      if (title && labels[title]) node.nodeValue = node.nodeValue.replace(title, labels[title]);
+    }
+  }
+
+  document.querySelectorAll('[aria-label="Toggle operation URLs"]').forEach(function (element) {
+    element.setAttribute("aria-label", "Mostrar ou ocultar URLs da operação");
+  });
+})();

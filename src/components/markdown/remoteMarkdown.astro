@@ -19,7 +19,21 @@ let sliced = lines
 const repoBase = url.substring(0, url.lastIndexOf('/') + 1);
 sliced = sliced.replace(/src=["'](?!https?:\/\/|\/)([^"']+)["']/g, `src="${repoBase}$1"`);
 
-const htmlContent = await marked.parse(sliced);
+const { translations = {} } = Astro.props;
+const translationEntries = Object.entries(translations as Record<string, string>).sort(
+  ([sourceA], [sourceB]) => sourceB.length - sourceA.length
+);
+const translationPattern = translationEntries.length
+  ? new RegExp(translationEntries.map(([source]) => source.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|"), "g")
+  : undefined;
+const repoPage = url.replace("raw.githubusercontent.com", "github.com").replace("/refs/heads/", "/blob/");
+const htmlContent = (await marked.parse(sliced))
+  .replaceAll('href="./', `href="${new URL(".", repoPage)}`)
+  .replace(
+    />([^<>]+)</g,
+    (_match, text) =>
+      `>${translationPattern ? text.replace(translationPattern, (source) => translations[source]) : text}<`
+  );
 ---
 
 <div class="github-readme" set:html={htmlContent} />

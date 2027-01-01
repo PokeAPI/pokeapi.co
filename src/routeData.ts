@@ -15,8 +15,21 @@ import machines from "./data/operations/machines.json";
 import moves from "./data/operations/moves.json";
 import pokemon from "./data/operations/pokemon.json";
 import utility from "./data/operations/utility.json";
+import { getOpenAPIDictionaries } from "./utils/openapi-dictionaries";
 
 const tocMapping: Record<string, any[]> = {
+  "listas-de-recursos-e-paginação-grupo": resourceLists,
+  "frutas-grupo": berries,
+  "concursos-grupo": contests,
+  "encontros-grupo": encounters,
+  "evolução-grupo": evolution,
+  "jogos-grupo": games,
+  "itens-grupo": items,
+  "locais-grupo": locations,
+  "máquinas-grupo": machines,
+  "golpes-grupo": moves,
+  "pokémon-grupo": pokemon,
+  "utilitários-grupo": utility,
   "resource-listspagination-group": resourceLists,
   "berries-group": berries,
   "contests-group": contests,
@@ -30,6 +43,43 @@ const tocMapping: Record<string, any[]> = {
   "pokemon-group": pokemon,
   "utility-group": utility,
 };
+
+// starlight-openapi names its sidebar groups after the schema tags, which stay in English to keep URLs stable.
+function translateTag(tag: string, labels: Record<string, string>) {
+  return labels[tag.charAt(0).toUpperCase() + tag.slice(1)] ?? tag;
+}
+
+function translateTagGroups(entries: any[], labels: Record<string, string>) {
+  for (const entry of entries) {
+    if (entry.type !== "group") continue;
+    entry.label = translateTag(entry.label, labels);
+    translateTagGroups(entry.entries, labels);
+  }
+}
+
+function flattenLinks(entries: any[]): any[] {
+  return entries.flatMap((entry) => (entry.type === "group" ? flattenLinks(entry.entries) : [entry]));
+}
+
+// The sidebar holds one OpenAPI group per locale, so previous/next can point into another language.
+function keepPaginationInLocale(route: any) {
+  const links = flattenLinks(route.sidebar);
+  const isForeign = (href: string) => {
+    const match = href.match(/(?:\/([a-z]{2}-[a-z]{2}))?\/v2\/openapi(?:\/|$)/);
+    return match !== null && match[1] !== route.locale;
+  };
+
+  for (const [direction, step] of [
+    ["prev", -1],
+    ["next", 1],
+  ] as const) {
+    const link = route.pagination[direction];
+    if (!link || !isForeign(link.href)) continue;
+    let index = links.findIndex((entry) => entry.href === link.href);
+    while (links[index] && isForeign(links[index].href)) index += step;
+    route.pagination[direction] = links[index];
+  }
+}
 
 const PageCategory = {
   OPENAPI: "openapi",
@@ -58,8 +108,11 @@ function stripMarkdown(text: string): string {
 }
 
 const openapiDescriptions: Record<string, string> = {};
+const openapiDescriptionSources: Record<string, string> = {};
 const openapiTagDescriptions: Record<string, string> = {};
+const openapiTagDescriptionSources: Record<string, string> = {};
 let openapiInfoDescription = "";
+let openapiInfoDescriptionSource = "";
 
 try {
   const schemaPath = resolve("./public/openapi.yml");
@@ -68,6 +121,7 @@ try {
     const schema = parse(schemaFile);
     if (schema) {
       if (schema.info && schema.info.description) {
+        openapiInfoDescriptionSource = schema.info.description;
         openapiInfoDescription = stripMarkdown(schema.info.description);
       }
       
@@ -75,6 +129,7 @@ try {
         for (const tagObj of schema.tags) {
           if (tagObj && typeof tagObj === "object" && "name" in tagObj && "description" in tagObj) {
             let tagDesc = tagObj.description || "";
+            openapiTagDescriptionSources[tagObj.name.toLowerCase()] = tagDesc;
             if (tagObj.externalDocs && typeof tagObj.externalDocs === "object" && tagObj.externalDocs.description) {
               tagDesc += " " + tagObj.externalDocs.description;
             }
@@ -91,6 +146,7 @@ try {
                 const op = operation as any;
                 const descriptionText = op.description || op.summary || "";
                 if (descriptionText) {
+                  openapiDescriptionSources[op.operationId] = descriptionText;
                   openapiDescriptions[op.operationId] = stripMarkdown(descriptionText);
                 }
               }
@@ -104,17 +160,42 @@ try {
   console.warn("[routeData.ts] Failed to parse openapi.yml:", e);
 }
 
-export const onRequest = defineRouteMiddleware((context) => {
+export const onRequest = defineRouteMiddleware(async (context, next) => {
   const { starlightRoute } = context.locals;
 
   const routeId = starlightRoute.id || "";
+  const { labels, translations } = getOpenAPIDictionaries(starlightRoute.locale);
+  const localePrefix = starlightRoute.locale ? `${starlightRoute.locale}/` : "";
+  const normalizedRouteId = routeId.startsWith(localePrefix) ? routeId.slice(localePrefix.length) : routeId;
   let calculatedCategory: PageCategoryType = PageCategory.DOCUMENTATION;
-  if (routeId.startsWith("v2/openapi")) {
+  if (normalizedRouteId.startsWith("v2/openapi")) {
     calculatedCategory = PageCategory.OPENAPI;
-  } else if (routeId.startsWith("how-tos")) {
+  } else if (normalizedRouteId.startsWith("how-tos")) {
     calculatedCategory = PageCategory.GUIDES;
-  } else if (routeId.startsWith("v2")) {
+  } else if (normalizedRouteId.startsWith("v2")) {
     calculatedCategory = PageCategory.API_V2;
+  }
+
+  // starlight-openapi fills its sidebar groups in a later middleware.
+  await next();
+  keepPaginationInLocale(starlightRoute);
+
+  if (labels) {
+    translateTagGroups(starlightRoute.sidebar, labels);
+
+    // Previous/next links copy the schema-based sidebar labels before the sidebar component translates them.
+    const { prev, next: following } = starlightRoute.pagination;
+    for (const link of [prev, following]) {
+      if (link?.href.includes("/v2/openapi/")) {
+        link.label = labels[link.label] ?? link.label;
+      }
+    }
+
+    if (normalizedRouteId.startsWith("v2/openapi/operations/tags/")) {
+      const tagName = normalizedRouteId.split("/").filter(Boolean).pop() ?? "";
+      const data = (starlightRoute.entry as any)?.data;
+      if (tagName && data) data.title = translateTag(tagName, labels);
+    }
   }
 
   const entryData = (starlightRoute.entry as any)?.data || {};
@@ -122,16 +203,28 @@ export const onRequest = defineRouteMiddleware((context) => {
 
   let description = entryData.description;
   if (!description) {
-    if (routeId.startsWith("v2/openapi")) {
+    if (normalizedRouteId.startsWith("v2/openapi")) {
       let schemaDesc = "";
-      if (routeId === "v2/openapi" || routeId === "v2/openapi/") {
-        schemaDesc = openapiInfoDescription || "Full developer API schemas and interactive endpoint specifications for PokéAPI.";
-      } else if (routeId.startsWith("v2/openapi/operations/tags/")) {
-        const tagName = routeId.replace("v2/openapi/operations/tags/", "").replace(/\/$/, "").toLowerCase();
-        schemaDesc = openapiTagDescriptions[tagName] || `API reference lists for all endpoints tagged under ${tagName}.`;
-      } else if (routeId.startsWith("v2/openapi/operations/")) {
-        const operationId = routeId.replace("v2/openapi/operations/", "").replace(/\/$/, "");
-        schemaDesc = openapiDescriptions[operationId] || "";
+      if (normalizedRouteId === "v2/openapi" || normalizedRouteId === "v2/openapi/") {
+        const localizedInfoDescription = translations?.[openapiInfoDescriptionSource];
+        schemaDesc = stripMarkdown(
+          localizedInfoDescription ||
+            openapiInfoDescription ||
+            "Full developer API schemas and interactive endpoint specifications for PokéAPI."
+        );
+      } else if (normalizedRouteId.startsWith("v2/openapi/operations/tags/")) {
+        const tagName = normalizedRouteId.replace("v2/openapi/operations/tags/", "").replace(/\/$/, "").toLowerCase();
+        const localizedTagDescription = translations?.[openapiTagDescriptionSources[tagName]];
+        schemaDesc = stripMarkdown(
+          localizedTagDescription ||
+            openapiTagDescriptions[tagName] ||
+            `API reference lists for all endpoints tagged under ${tagName}.`
+        );
+      } else if (normalizedRouteId.startsWith("v2/openapi/operations/")) {
+        const operationId = normalizedRouteId.replace("v2/openapi/operations/", "").replace(/\/$/, "");
+        const sourceDescription = openapiDescriptionSources[operationId];
+        const localizedDescription = translations?.[sourceDescription];
+        schemaDesc = stripMarkdown(localizedDescription || openapiDescriptions[operationId] || "");
       }
       
       const endpointName = starlightRoute.title || "this resource";
@@ -191,7 +284,7 @@ export const onRequest = defineRouteMiddleware((context) => {
     });
   }
 
-  if (starlightRoute.id === "v2/index" || starlightRoute.id === "v2") {
+  if (/^v2(\/index)?$/.test(normalizedRouteId)) {
     if (starlightRoute.toc && starlightRoute.toc.items) {
       starlightRoute.toc.items = starlightRoute.toc.items.map((item) => {
         const endpoints = tocMapping[item.slug];
@@ -200,7 +293,7 @@ export const onRequest = defineRouteMiddleware((context) => {
           const children = endpoints.map((endpoint) => ({
             depth: 3,
             slug: endpointAnchor(endpoint),
-            text: endpoint.name,
+            text: labels?.[endpoint.name] ?? endpoint.name,
             children: [],
           }));
 

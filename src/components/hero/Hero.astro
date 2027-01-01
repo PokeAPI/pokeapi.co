@@ -6,7 +6,11 @@ const {count} = await getExampleResponse("https://pokeapi.co/api/v2/pokemon-spec
 
 <div class="rotating-hero-layout">
   <DefaultHero />
-  <rotating-hero-image data-max={count}>
+  <rotating-hero-image
+    data-max={count}
+    data-artwork-alt={Astro.locals.t("custom.hero.artworkAlt")}
+    data-shiny-artwork-alt={Astro.locals.t("custom.hero.shinyArtworkAlt")}
+  >
     <img alt="" width="475" height="475" decoding="async" />
   </rotating-hero-image>
 </div>
@@ -33,7 +37,8 @@ const {count} = await getExampleResponse("https://pokeapi.co/api/v2/pokemon-spec
           await image.decode();
         }
         if (!this.isConnected) return;
-        image.alt = `Official artwork of ${shiny ? "shiny " : ""}Pokémon #${result.id}`;
+        const altTemplate = shiny ? this.dataset.shinyArtworkAlt : this.dataset.artworkAlt;
+        image.alt = altTemplate?.replace("{{id}}", String(result.id)) ?? "";
         this.dataset.ready = "true";
       } catch (error) {
         console.warn("Could not load hero artwork.", error);

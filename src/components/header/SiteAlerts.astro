@@ -14,13 +14,18 @@ const alerts = z
   .parse(alertsData)
   .filter((alert) => alert.active);
 
-const labels = {info: "Announcement", success: "Update", warning: "Warning", error: "Alert"};
+const labels = {
+  info: Astro.locals.t("custom.alerts.info"),
+  success: Astro.locals.t("custom.alerts.success"),
+  warning: Astro.locals.t("custom.alerts.warning"),
+  error: Astro.locals.t("custom.alerts.error"),
+};
 ---
 
 {
   alerts.length > 0 && (
     <>
-      <section class="site-alerts" aria-label="Site announcements" data-pagefind-ignore>
+      <section class="site-alerts" aria-label={Astro.locals.t("custom.alerts.label")} data-pagefind-ignore>
         {alerts.map(({level, message}) => (
           <div class:list={["site-alert", `site-alert--${level}`]} data-alert-key={JSON.stringify([level, message])}>
             <div class="site-alert-message">
@@ -29,7 +34,7 @@ const labels = {info: "Announcement", success: "Update", warning: "Warning", err
             <button
               class="site-alert-dismiss"
               type="button"
-              aria-label={`Dismiss ${labels[level].toLowerCase()}`}
+              aria-label={Astro.locals.t("custom.alerts.dismiss", { label: labels[level].toLowerCase() })}
               hidden
             >
               <svg aria-hidden="true" width="14" height="14" viewBox="0 0 16 16" fill="none">

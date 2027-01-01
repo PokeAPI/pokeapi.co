@@ -1,0 +1,114 @@
+---
+title: API V2
+description: Documentação dos recursos da API v2 da PokéAPI e console interativo para testar requisições.
+---
+
+import Resource from '../../../../components/markdown/ResourceSection.astro';
+
+import resourceLists from '../../../../data/operations/resource-lists.json';
+import berries from '../../../../data/operations/berries.json';
+import contests from '../../../../data/operations/contests.json';
+import encounters from '../../../../data/operations/encounters.json';
+import evolution from '../../../../data/operations/evolution.json';
+import games from '../../../../data/operations/games.json';
+import items from '../../../../data/operations/items.json';
+import locations from '../../../../data/operations/locations.json';
+import machines from '../../../../data/operations/machines.json';
+import moves from '../../../../data/operations/moves.json';
+import pokemon from '../../../../data/operations/pokemon.json';
+import utility from '../../../../data/operations/utility.json';
+
+## Informações
+
+Esta API permite **apenas consultar dados**. Para acessar os recursos, use o método `GET` do protocolo `HTTP`.
+
+Todos os recursos são públicos e dispensam autenticação. Em novembro de 2018, com a migração para hospedagem estática, removemos o limite de requisições. Ainda assim, pedimos que você modere a frequência das requisições para reduzir os custos de hospedagem.
+
+## Política de uso justo
+
+A PokéAPI é gratuita, aberta a todos e muito popular. Por isso, pedimos que todos os desenvolvedores sigam nossa política de uso justo. Quem descumprir a política terá o endereço IP bloqueado permanentemente.
+
+A PokéAPI é, antes de tudo, uma ferramenta educacional. Não toleramos ataques de negação de serviço que impeçam as pessoas de aprender.
+
+### Regras
+
+- Sempre que solicitar um recurso, guarde uma cópia no cache local.
+- Trate os demais desenvolvedores da comunidade PokéAPI com cordialidade.
+- Se encontrar uma vulnerabilidade de segurança, [comunique o problema](https://github.com/PokeAPI/pokeapi/blob/master/SECURITY.md#reporting-a-vulnerability) de forma responsável.
+
+## Políticas em vigor
+
+Para evitar abusos e reduzir custos, bloqueamos as seguintes requisições HTTP:
+
+- Requisições com métodos diferentes de GET, HEAD ou OPTIONS. [Ver regra](https://github.com/PokeAPI/deploy/blob/master/cloudflare/rules/block-non-GET.txt)
+- Requisições que contenham qualquer um destes caracteres no caminho da URL ou na query string: `.,*%;:'!@+[`. [Ver regra](https://github.com/PokeAPI/deploy/blob/master/cloudflare/rules/block-symbols.txt)
+- Requisições com uma query string malformada. Apenas os parâmetros `limit` e `offset` são aceitos. [Ver regra](https://github.com/PokeAPI/deploy/blob/master/cloudflare/rules/block-malformed-querystring.txt)
+
+## OpenAPI
+
+A [documentação da OpenAPI](./openapi/) é gerada dinamicamente a partir da [especificação OpenAPI oficial da PokéAPI](https://github.com/PokeAPI/pokeapi/blob/master/openapi.yml).
+
+---
+
+## Listas de recursos e paginação <span class="font-light opacity-80">(Grupo)</span>
+
+Ao consultar um endpoint sem informar o ID ou o nome do recurso, você recebe uma lista paginada dos recursos disponíveis. Por padrão, cada página contém até 20 recursos. O endpoint [`meta`](#meta) retorna metadados do deploy em vez de uma lista.
+
+Os exemplos de resposta são obtidos durante a geração do site. Para reduzir o tamanho da página, abreviamos arrays longos e coleções de sprites. A API retorna as respostas completas. Campos que aceitam valores nulos podem conter `null`. Campos condicionais de gatilhos de forma podem estar ausentes.
+
+Para ajustar o tamanho da página, adicione o parâmetro de consulta `limit` à requisição `GET`, por exemplo, `?limit=60`. Para avançar para a próxima página, use `offset`, como em `?limit=60&offset=60`.
+
+- **Endpoints sem nome** (retornam uma lista de `APIResource`):
+    - [`characteristic`](#characteristic)
+    - [`contest-effect`](#contest-effect)
+    - [`evolution-chain`](#evolution-chain)
+    - [`machine`](#machine)
+    - [`super-contest-effect`](#super-contest-effect)
+- **Endpoints com nome** (retornam uma lista de `NamedAPIResource`):
+    - Todos os demais endpoints de recursos listados abaixo (por exemplo, [`berry`](#berry), [`pokemon`](#pokemon), [`move`](#move), [`item`](#item), etc.).
+
+<Resource data={resourceLists} playground={false} />
+
+## Frutas <span class="font-light opacity-80">(Grupo)</span>
+
+<Resource data={berries} />
+
+## Concursos <span class="font-light opacity-80">(Grupo)</span>
+
+<Resource data={contests} />
+
+## Encontros <span class="font-light opacity-80">(Grupo)</span>
+
+<Resource data={encounters} />
+
+## Evolução <span class="font-light opacity-80">(Grupo)</span>
+
+<Resource data={evolution} />
+
+## Jogos <span class="font-light opacity-80">(Grupo)</span>
+
+<Resource data={games} />
+
+## Itens <span class="font-light opacity-80">(Grupo)</span>
+
+<Resource data={items} />
+
+## Locais <span class="font-light opacity-80">(Grupo)</span>
+
+<Resource data={locations} />
+
+## Máquinas <span class="font-light opacity-80">(Grupo)</span>
+
+<Resource data={machines} />
+
+## Golpes <span class="font-light opacity-80">(Grupo)</span>
+
+<Resource data={moves} />
+
+## Pokémon <span class="font-light opacity-80">(Grupo)</span>
+
+<Resource data={pokemon} />
+
+## Utilitários <span class="font-light opacity-80">(Grupo)</span>
+
+<Resource data={utility} />

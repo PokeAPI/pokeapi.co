@@ -1,12 +1,14 @@
 ---
-const baseUrl = import.meta.env.BASE_URL;
+import { getLocaleUrl } from "../../utils/locale-url.mjs";
+
 const thisUrl = Astro.url.pathname;
+const locale = Astro.locals.starlightRoute.locale ?? "root";
 
 const navItems = [
-  { label: "About", href: `${baseUrl}about/` },
-  { label: "API v2", href: `${baseUrl}v2/` },
-  { label: "GraphQL", href: `${baseUrl}graphql/` },
-  { label: "Sprites", href: `${baseUrl}sprites/` },
+  { label: Astro.locals.t("custom.nav.about"), href: getLocaleUrl(locale, "about") },
+  { label: Astro.locals.t("custom.nav.apiV2"), href: getLocaleUrl(locale, "v2") },
+  { label: Astro.locals.t("custom.nav.graphql"), href: getLocaleUrl(locale, "graphql") },
+  { label: Astro.locals.t("custom.nav.sprites"), href: getLocaleUrl(locale, "sprites") },
 ];
 
 const baseClasses = "relative inline-block rounded-md px-2.75 py-1.25 text-sm tracking-wide whitespace-nowrap no-underline";
@@ -14,7 +16,7 @@ const inactiveClasses = "font-medium text-(--sl-color-gray-2) transition-colors 
 const activeClasses = "pointer-events-none cursor-default bg-transparent font-semibold text-(--sl-color-white) select-none";
 ---
 
-<nav class="flex items-center">
+<nav class="flex items-center" aria-label={Astro.locals.t("sidebarNav.accessibleLabel")}>
   <ul class="m-0 flex list-none gap-0.5 pl-0">
     {
       navItems.map(({ label, href }) => {

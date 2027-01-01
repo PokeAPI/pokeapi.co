@@ -1,17 +1,35 @@
 ---
+import { openAPILocales } from "../../data/openapi-locales.mjs";
 import Default from "@astrojs/starlight/components/Sidebar.astro";
 
 const {starlightRoute} = Astro.locals;
+const activeOpenAPILocale = openAPILocales.find(
+  (locale) => locale.lang.toLowerCase() === starlightRoute.lang.toLowerCase()
+);
+const resourceLabelFiles = import.meta.glob("../../i18n/*/openapi-resources.json", {eager: true, import: "default"});
+const localeResourceLabels = activeOpenAPILocale
+  ? (resourceLabelFiles[`../../i18n/${activeOpenAPILocale.directory}/openapi-resources.json`] as Record<string, string>)
+  : undefined;
 const titleCaseGroups = (
   entries: typeof starlightRoute.sidebar,
   insideOpenAPI = false
 ): typeof starlightRoute.sidebar =>
-  entries.map((entry: any) => {
-    if (entry.type !== "group") return entry;
+  entries.flatMap((entry: any) => {
+    const openAPILocale = entry.type === "group" ? entry.label.match(/^__openapi_(.+)__$/)?.[1] : undefined;
+    const activeLocale = activeOpenAPILocale?.directory ?? "root";
+    if (openAPILocale && openAPILocale !== activeLocale) return [];
+    const translated = insideOpenAPI && localeResourceLabels?.[entry.label];
+    if (entry.type !== "group") return [translated ? {...entry, label: translated} : entry];
+    const isOpenAPIGroup = openAPILocale !== undefined;
     return {
       ...entry,
-      label: insideOpenAPI ? entry.label.replace(/\b[a-z]/g, (letter: string) => letter.toUpperCase()) : entry.label,
-      entries: titleCaseGroups(entry.entries, insideOpenAPI || entry.label === "OpenAPI"),
+      label: isOpenAPIGroup
+        ? "OpenAPI"
+        : translated ||
+          (insideOpenAPI
+            ? entry.label.replace(/(?<!\p{L})\p{Ll}/gu, (letter: string) => letter.toUpperCase())
+            : entry.label),
+      entries: titleCaseGroups(entry.entries, insideOpenAPI || isOpenAPIGroup),
     };
   });
 starlightRoute.sidebar = titleCaseGroups(starlightRoute.sidebar);

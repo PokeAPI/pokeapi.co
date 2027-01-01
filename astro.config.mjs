@@ -1,33 +1,85 @@
 import {defineConfig} from "astro/config";
 import starlight from "@astrojs/starlight";
-import starlightOpenAPI, {openAPISidebarGroups} from "starlight-openapi";
+import starlightOpenAPI, {createOpenAPISidebarGroup, openAPISidebarGroups} from "starlight-openapi";
 import tailwindcss from "@tailwindcss/vite";
-import {stringify} from "yaml";
+import {parse, stringify} from "yaml";
 import {bundle} from "@readme/openapi-parser";
-import {mkdir, writeFile} from "node:fs/promises";
+import {mkdir, readFile, writeFile} from "node:fs/promises";
 import {existsSync} from "node:fs";
 import {resolve} from "node:path";
-import {injectOpenAPIExamples} from "./src/utils/openapi-schema.mjs";
+import {
+  getMissingOpenAPITranslations,
+  injectOpenAPIExamples,
+  translateOpenAPISchema,
+} from "./src/utils/openapi-schema.mjs";
 import {editorThemeCss} from "./src/utils/editor-theme.mjs";
+import {openAPILocales} from "./src/data/openapi-locales.mjs";
 
 async function processOpenAPISchema(schemaUrl) {
   const publicDir = resolve("./public");
   const localSchemaPath = resolve(publicDir, "openapi.yml");
+  let schema;
   try {
-    const schema = await bundle(schemaUrl);
+    schema = await bundle(schemaUrl);
     await injectOpenAPIExamples(schema);
 
     await mkdir(publicDir, {recursive: true});
     await writeFile(localSchemaPath, stringify(schema), "utf-8");
   } catch (err) {
     if (existsSync(localSchemaPath)) {
-      return "./public/openapi.yml";
+      schema = parse(await readFile(localSchemaPath, "utf-8"));
+    } else {
+      throw err;
     }
-    throw err;
   }
 
-  return "./public/openapi.yml";
+  await mkdir(resolve("./.astro"), {recursive: true});
+  const localized = {};
+  for (const locale of openAPILocales) {
+    const descriptions = JSON.parse(
+      await readFile(resolve(`./src/i18n/${locale.directory}/openapi-operations.json`), "utf-8")
+    );
+    const summaries = JSON.parse(
+      await readFile(resolve(`./src/i18n/${locale.directory}/openapi-resources.json`), "utf-8")
+    );
+    const missing = getMissingOpenAPITranslations(schema, descriptions, summaries);
+    // Untranslated text stays in English, so a change in the upstream schema never breaks the build.
+    const untranslated = [...missing.summaries, ...missing.descriptions];
+    if (untranslated.length) {
+      console.warn(
+        `Missing OpenAPI translations for ${locale.lang} (shown in English): ${missing.summaries.length} summaries and ${missing.descriptions.length} descriptions.\n` +
+          untranslated.map((text) => `  - ${JSON.stringify(text)}`).join("\n")
+      );
+    }
+    const localizedSchemaPath = resolve(`./.astro/openapi.${locale.directory}.yml`);
+    await writeFile(localizedSchemaPath, stringify(translateOpenAPISchema(schema, descriptions, summaries)), "utf-8");
+    localized[locale.directory] = `./.astro/openapi.${locale.directory}.yml`;
+  }
+
+  return {english: "./public/openapi.yml", localized};
 }
+
+const openAPILocaleSidebarGroups = Object.fromEntries(
+  openAPILocales.map((locale) => [locale.directory, createOpenAPISidebarGroup()])
+);
+const openAPISchemas = await processOpenAPISchema(
+  "https://raw.githubusercontent.com/PokeAPI/pokeapi/master/openapi.yml"
+);
+const openAPISnippets = {
+  operation: {
+    clients: {
+      go: ["nethttp"],
+      java: ["okhttp", "nethttp"],
+      javascript: ["fetch", "axios"],
+      rust: ["reqwest"],
+      shell: ["curl", "wget"],
+    },
+    default: {
+      target: "javascript",
+      client: "fetch",
+    },
+  },
+};
 
 console.log("SITE_URL:", process.env.SITE_URL);
 console.log("BASE_URL:", process.env.BASE_URL);
@@ -39,6 +91,11 @@ export default defineConfig({
   integrations: [
     starlight({
       title: "PokéAPI",
+      defaultLocale: "root",
+      locales: {
+        root: {label: "English", lang: "en"},
+        "pt-br": {label: "Português (Brasil)", lang: "pt-BR"},
+      },
       favicon: "/favicon.svg",
       tableOfContents: {
         maxHeadingLevel: 4,
@@ -101,57 +158,55 @@ export default defineConfig({
         starlightOpenAPI([
           {
             base: `/v2/openapi`,
-            label: "OpenAPI",
-            schema: await processOpenAPISchema("https://raw.githubusercontent.com/PokeAPI/pokeapi/master/openapi.yml"),
-            sidebar: {
-              tags: {
-                sort: "alphabetical",
-              },
-            },
-            snippets: {
-              operation: {
-                clients: {
-                  go: ["nethttp"],
-                  java: ["okhttp", "nethttp"],
-                  javascript: ["fetch", "axios"],
-                  rust: ["reqwest"],
-                  shell: ["curl", "wget"],
-                },
-                default: {
-                  target: "javascript",
-                  client: "fetch",
-                },
-              },
-            },
+            schema: openAPISchemas.english,
+            sidebar: {label: "__openapi_root__", tags: {sort: "alphabetical"}},
+            snippets: openAPISnippets,
           },
+          ...openAPILocales.map((locale) => ({
+            base: `/${locale.directory}/v2/openapi`,
+            schema: openAPISchemas.localized[locale.directory],
+            sidebar: {
+              group: openAPILocaleSidebarGroups[locale.directory],
+              label: `__openapi_${locale.directory}__`,
+              tags: {sort: "alphabetical"},
+            },
+            snippets: openAPISnippets,
+          })),
         ]),
       ],
       sidebar: [
         {
           label: "About",
+          translations: {"pt-BR": "Sobre"},
           link: "about",
         },
         {
           label: "API",
+          translations: {"pt-BR": "API"},
           items: [
             {
               label: "V2",
+              translations: {"pt-BR": "V2"},
               link: "v2",
             },
             ...openAPISidebarGroups,
+            ...Object.values(openAPILocaleSidebarGroups),
           ],
         },
         {
           label: "GraphQL",
+          translations: {"pt-BR": "GraphQL"},
           link: "graphql",
           badge: {text: "v1beta", variant: "default", class: "api-version-badge"},
         },
         {
           label: "Sprites",
+          translations: {"pt-BR": "Sprites"},
           link: "sprites",
         },
         {
           label: "How-To Guides",
+          translations: {"pt-BR": "Guias"},
           collapsed: true,
           items: [{autogenerate: {directory: "how-tos"}}],
         },

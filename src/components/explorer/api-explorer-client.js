@@ -146,7 +146,7 @@ import {editorHighlightColors as colors} from "../../utils/editor-theme.mjs";
                 const marker = document.createElementNS("http://www.w3.org/2000/svg", "svg");
                 marker.classList.add("explorer-fold-marker");
                 marker.setAttribute("viewBox", "0 0 12 12");
-                marker.setAttribute("aria-label", open ? "Fold line" : "Unfold line");
+                marker.setAttribute("aria-label", open ? widget.dataset.foldLabel : widget.dataset.unfoldLabel);
                 const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
                 path.setAttribute("d", open ? "M3 4.5 6 7.5 9 4.5" : "M4.5 3 7.5 6 4.5 9");
                 path.setAttribute("fill", "none");
@@ -302,7 +302,10 @@ import {editorHighlightColors as colors} from "../../utils/editor-theme.mjs";
         const res = await fetch(url, {signal: controller.signal});
         applyJsonData(res.ok ? await res.json() : {error: "HTTP " + res.status, url});
       } catch (err) {
-        applyJsonData({error: controller.signal.aborted ? "Request timed out. Please try again." : String(err), url});
+        applyJsonData({
+          error: controller.signal.aborted ? widget.dataset.timeoutMessage : widget.dataset.networkError,
+          url,
+        });
       } finally {
         clearTimeout(timeout);
         requestPending = false;
@@ -325,17 +328,17 @@ import {editorHighlightColors as colors} from "../../utils/editor-theme.mjs";
         try {
           await navigator.clipboard.writeText(text);
           copyBtn.classList.add("copied");
-          if (status) status.textContent = "Copied!";
+          if (status) status.textContent = widget.dataset.copyCopied;
         } catch (e) {
           copyBtn.classList.remove("copied");
-          if (status) status.textContent = "Could not copy";
+          if (status) status.textContent = widget.dataset.copyFailed;
           console.warn("copy failed", e);
         }
         control?.classList.add("copy-feedback");
         resetTimer = setTimeout(() => {
           copyBtn.classList.remove("copied");
           control?.classList.remove("copy-feedback");
-          if (status) status.textContent = "Copy JSON";
+          if (status) status.textContent = widget.dataset.copyJson;
         }, 2000);
       });
     }

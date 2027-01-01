@@ -2,9 +2,11 @@
 import Default from "@astrojs/starlight/components/PageFrame.astro";
 import Pagination from "@astrojs/starlight/components/Pagination.astro";
 import SiteAlerts from "../header/SiteAlerts.astro";
+import { getLocaleUrl } from "../../utils/locale-url.mjs";
 // Starlight supplies the header slot only to its PageFrame hook, never its Footer hook.
 const isPageFrame = Astro.slots.has("header");
 const currentYear = new Date().getFullYear();
+const locale = Astro.locals.starlightRoute.locale ?? "root";
 ---
 
 {
@@ -22,81 +24,81 @@ const currentYear = new Date().getFullYear();
         <div class="footer-inner">
           <div class="footer-columns">
             <div class="footer-brand">
-              <a class="footer-title" href={import.meta.env.BASE_URL}>
+              <a class="footer-title" href={getLocaleUrl(locale, "")}>
                 <img src={`${import.meta.env.BASE_URL}favicon.svg`} width="32" height="32" alt="" />
                 <span>PokéAPI</span>
               </a>
-              <p>A free, open and community-driven REST API for Pokémon data.</p>
+              <p>{Astro.locals.t("custom.footer.tagline")}</p>
               <a class="footer-status" href="https://pokeapi.statuspage.io/" target="_blank" rel="noopener noreferrer">
                 <img
                   src="https://img.shields.io/badge/dynamic/json?style=flat&color=brightgreen&label=status&query=%24.status.description&url=https%3A%2F%2Fzlfyqp3hlvly.statuspage.io%2Fapi%2Fv2%2Fsummary.json"
-                  alt="PokéAPI system status"
+                  alt={Astro.locals.t("custom.footer.status")}
                   loading="lazy"
                   decoding="async"
                 />
               </a>
             </div>
-            <nav class="footer-nav" aria-label="Footer">
+            <nav class="footer-nav" aria-label={Astro.locals.t("custom.footer.label")}>
               <div>
-                <h3>Documentation</h3>
+                <h3>{Astro.locals.t("custom.footer.documentation")}</h3>
                 <ul>
                   <li>
-                    <a href={`${import.meta.env.BASE_URL}about/`}>About</a>
+                    <a href={getLocaleUrl(locale, "about")}>{Astro.locals.t("custom.footer.about")}</a>
                   </li>
                   <li>
-                    <a href={`${import.meta.env.BASE_URL}v2/`}>API v2</a>
+                    <a href={getLocaleUrl(locale, "v2")}>{Astro.locals.t("custom.footer.apiV2")}</a>
                   </li>
                   <li>
-                    <a href={`${import.meta.env.BASE_URL}v2/openapi/`}>OpenAPI</a>
+                    <a href={getLocaleUrl(locale, "v2/openapi")}>{Astro.locals.t("custom.footer.openapi")}</a>
                   </li>
                   <li>
-                    <a href={`${import.meta.env.BASE_URL}graphql/`}>GraphQL</a>
+                    <a href={getLocaleUrl(locale, "graphql")}>{Astro.locals.t("custom.footer.graphql")}</a>
                   </li>
                 </ul>
               </div>
 
               <div>
-                <h3>Community</h3>
+                <h3>{Astro.locals.t("custom.footer.community")}</h3>
                 <ul>
                   <li>
                     <a href="https://github.com/PokeAPI/pokeapi" target="_blank" rel="noopener">
-                      Source Code
+                      {Astro.locals.t("custom.footer.sourceCode")}
                     </a>
                   </li>
                   <li>
                     <a href="https://github.com/PokeAPI/pokeapi/graphs/contributors" target="_blank" rel="noopener">
-                      Contributors
+                      {Astro.locals.t("custom.footer.contributors")}
                     </a>
                   </li>
                   <li>
                     <a href="https://github.com/PokeAPI/pokeapi/discussions" target="_blank" rel="noopener">
-                      Discussions
+                      {Astro.locals.t("custom.footer.discussions")}
                     </a>
                   </li>
                   <li>
                     <a href="https://github.com/PokeAPI/pokeapi/issues" target="_blank" rel="noopener">
-                      Report Issues
+                      {Astro.locals.t("custom.footer.reportIssues")}
                     </a>
                   </li>
                 </ul>
               </div>
 
               <div>
-                <h3>Resources</h3>
+                <h3>{Astro.locals.t("custom.footer.resources")}</h3>
                 <ul>
                   <li>
                     <a href="https://github.com/PokeAPI/sprites" target="_blank" rel="noopener">
-                      Sprites repository
+                      {Astro.locals.t("custom.footer.spritesRepository")}
                     </a>
                   </li>
                   <li>
                     <a href="https://pokeapi.github.io/sprites/#/pokemon/1" target="_blank" rel="noopener">
-                      Sprites browser
+                      {Astro.locals.t("custom.footer.spritesBrowser")}
                     </a>
                   </li>
                   <li>
                     <a href="https://github.com/PokeAPI/pokeapi/blob/master/LICENSE.md" target="_blank" rel="noopener">
-                      License
+                      {Astro.locals.t("custom.footer.license")}
                     </a>
                   </li>
                 </ul>
@@ -106,15 +108,15 @@ const currentYear = new Date().getFullYear();
           <div class="footer-bottom">
             <p>
               &copy; {currentYear}{" "}
-              <a href="https://github.com/PokeAPI/pokeapi/graphs/contributors">PokéAPI contributors</a>
+              <a href="https://github.com/PokeAPI/pokeapi/graphs/contributors">{Astro.locals.t("custom.footer.copyright")}</a>
             </p>
-            <p>Pokémon and Pokémon character names are trademarks of Nintendo.</p>
+            <p>{Astro.locals.t("custom.footer.trademark")}</p>
           </div>
         </div>
       </footer>
     </>
   ) : (
-    <nav class="py-12 pb-4" aria-label="Page navigation">
+    <nav class="py-12 pb-4" aria-label={Astro.locals.t("custom.footer.pageNavigation")}>
       <Pagination />
     </nav>
   )

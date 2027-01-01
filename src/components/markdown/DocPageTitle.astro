@@ -1,8 +1,17 @@
 ---
 import Default from "@astrojs/starlight/components/PageTitle.astro";
 import {Pencil} from "@lucide/astro";
+import {openAPILocales} from "../../data/openapi-locales.mjs";
 
 const {editUrl, lastUpdated, lang, id, entry} = Astro.locals.starlightRoute;
+const resourceLabelFiles = import.meta.glob("../../i18n/*/openapi-resources.json", {eager: true, import: "default"});
+const openAPILocale = openAPILocales.find((locale) => locale.lang.toLowerCase() === lang.toLowerCase());
+const resourceLabels = openAPILocale
+  ? (resourceLabelFiles[`../../i18n/${openAPILocale.directory}/openapi-resources.json`] as Record<string, string>)
+  : undefined;
+if (id.includes("/v2/openapi") && (entry as any)?.data?.title === "Overview" && resourceLabels?.Overview) {
+  (entry as any).data.title = resourceLabels.Overview;
+}
 const isGuide = id === "how-tos" || id.startsWith("how-tos/");
 
 interface Author {
@@ -39,7 +48,7 @@ const authorList: Author[] = (Array.isArray(rawAuthors) ? rawAuthors : rawAuthor
   <div class="doc-metadata">
     <div class="flex items-center gap-3 flex-wrap">
       {authorList.length > 0 && (
-        <div class="inline-flex items-center pl-0.5" aria-label="Authors">
+        <div class="inline-flex items-center pl-0.5" aria-label={Astro.locals.t("custom.page.authors")}>
           {authorList.map((author) => (
             <a
               href={author.url}
@@ -65,7 +74,7 @@ const authorList: Author[] = (Array.isArray(rawAuthors) ? rawAuthors : rawAuthor
       )}
       {lastUpdated && (
         <span>
-          Last updated{" "}
+          {Astro.locals.t("custom.page.lastUpdated")}{" "}
           <time datetime={lastUpdated.toISOString()} title={lastUpdated.toISOString()}>
             {lastUpdated.toLocaleDateString(lang, {dateStyle: "medium", timeZone: "UTC"})}
           </time>
@@ -75,7 +84,7 @@ const authorList: Author[] = (Array.isArray(rawAuthors) ? rawAuthors : rawAuthor
     {editUrl && (
       <a href={editUrl} target="_blank" rel="noopener noreferrer">
         <Pencil size={14} aria-hidden="true" />
-        Edit this page on GitHub
+        {Astro.locals.t("custom.page.edit")}
       </a>
     )}
   </div>

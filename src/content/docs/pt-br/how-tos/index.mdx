@@ -1,0 +1,42 @@
+---
+title: Guias práticos
+description: Aprenda a integrar e usar a PokéAPI com diferentes bibliotecas, frameworks e padrões.
+sidebar:
+  order: 1
+---
+
+import "../../../../components/markdown/guides.css";
+import {CardGrid, LinkCard, Card} from "@astrojs/starlight/components";
+
+Boas-vindas aos **guias práticos da PokéAPI**! Aqui você encontra tutoriais e instruções passo a passo para criar aplicações com a PokéAPI.
+
+Aprenda a integrar um cliente da API desenvolvido pela comunidade, otimizar o uso de cache ou escrever seu próprio guia.
+
+## Guias em destaque
+
+<CardGrid>
+  <LinkCard
+    title="Linhas evolutivas"
+    description="Aprenda a percorrer árvores de evolução da PokéAPI, lidar com ramificações por região ou forma e interpretar condições em notação polonesa reversa (RPN)."
+    href={`${import.meta.env.BASE_URL}pt-br/how-tos/evolution-chains/`}
+  />
+  <LinkCard
+    title="Primeiros passos com pokedex-promise-v2"
+    description="Veja como consultar dados de Pokémon em Node.js com o cliente oficial e popular pokedex-promise-v2."
+    href={`${import.meta.env.BASE_URL}pt-br/how-tos/pokedex-promise-v2/`}
+  />
+</CardGrid>
+
+---
+
+## Por que usar os guias?
+
+<CardGrid>
+  <Card title="Agilize a integração" icon="rocket">
+    Aprenda boas práticas e copie e cole trechos de código funcionais em JavaScript, Python, Go e outras linguagens.
+  </Card>
+  <Card title="Siga as boas práticas" icon="approve-check-circle">
+    Entenda como usar cache e paginação e seguir a política de uso justo para manter sua aplicação funcionando bem e
+    evitar atingir o limite de requisições.
+  </Card>
+</CardGrid>

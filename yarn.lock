@@ -827,10 +827,10 @@
   dependencies:
     "@lit-labs/ssr-dom-shim" "^1.5.0"
 
-"@lucide/astro@1.79.0":
-  version "1.79.0"
-  resolved "https://registry.yarnpkg.com/@lucide/astro/-/astro-1.79.0.tgz#251b389f455f4cb43ab40f1edb778f3e8c25656b"
-  integrity sha512-uj/f7Xi+qMWOoWPbQxf9Sqp46Z+jyVUfymLxsm9tsZCPH9XOMWcfIHjYmCOVPaZs884/IbdIOiKftJ1kcOXm+g==
+"@lucide/astro@1.96.0":
+  version "1.96.0"
+  resolved "https://registry.yarnpkg.com/@lucide/astro/-/astro-1.96.0.tgz#c38e0ed1871d2de56f6910f3082e612eb954d97d"
+  integrity sha512-mY9kn0rCleaZFQgTI0PAY2oN4KqVHrDbFjCxP0GvxipcU8y5EE/5XJrUm/M+EDoiShCgJpkJxWPpFWfY0EjH3A==
 
 "@marijn/find-cluster-break@^1.0.0":
   version "1.0.4"
